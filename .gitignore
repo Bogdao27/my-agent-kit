@@ -1,0 +1,2 @@
+# Локальный junction на .agents/skills (Git видел бы его как копию папки)
+/.claude/skills

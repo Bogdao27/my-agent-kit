@@ -2,6 +2,14 @@
 
 This is my Agent Kit, a shared harness for any project. The root holds shared skills, settings and the development pipeline; `cases/` holds the cases, each with its own decisions and glossary. The current case lives in `cases/process-panel/`.
 
+## Shared skills
+
+Skills live in `.agents/skills/`. Claude Code reads them through the `.claude/skills` junction, which Git ignores. In a fresh clone or worktree, create it from the repo root:
+
+```
+powershell -ExecutionPolicy Bypass -File scripts/link-skills.ps1
+```
+
 ## Writing for agents
 
 Create or edit any document for agents, including this repo's copies of skills, through the `writing-for-agents` skill: invoke it before the first change.
