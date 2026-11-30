@@ -2,6 +2,10 @@
 
 This is my Agent Kit, a shared harness for any project. The root holds shared skills, settings and the development pipeline; `cases/` holds the cases, each with its own decisions and glossary. The current case lives in `cases/process-panel/`.
 
+## User decisions
+
+When you need the user's choice, ask through an interactive option window (`AskUserQuestion` in Claude Code). If no such tool is available, ask in text with numbered options.
+
 ## Shared skills
 
 Skills live in `.agents/skills/`. Claude Code reads them through the `.claude/skills` junction, which Git ignores. In a fresh clone or worktree, create it from the repo root:
