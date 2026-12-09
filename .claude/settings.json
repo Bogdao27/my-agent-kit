@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/link-skills.ps1\"",
+            "timeout": 30,
+            "statusMessage": "Linking .claude/skills -> .agents/skills"
+          }
+        ]
+      }
+    ]
+  }
+}

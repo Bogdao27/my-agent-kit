@@ -1,0 +1,4 @@
+# .claude/skills is a local junction to .agents/skills, recreated by
+# .claude/hooks/link-skills.ps1 on every Claude Code session start.
+.claude/skills
+.claude/settings.local.json
