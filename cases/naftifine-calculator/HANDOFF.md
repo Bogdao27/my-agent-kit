@@ -1,6 +1,6 @@
-# Handoff: naftifine calculator design session (2026-12-09)
+# Handoff: naftifine calculator design (2026-12-09)
 
-Start the next discussion from this file. It holds the outcome of a `/grill-with-docs` session. Vocabulary is in [GLOSSARY.md](./GLOSSARY.md), and decision rationale is in [docs/adr/](./docs/adr/). The user speaks Russian, while agent-facing docs are kept in English.
+Start the next discussion from this file. It holds the outcome of two sessions: a `/grill-with-docs` session on the design (session 1), and a session that chose the stack and the way the program is launched (session 2, «Stack and launch» below). Vocabulary is in [GLOSSARY.md](./GLOSSARY.md), decision rationale is in [docs/adr/](./docs/adr/), and the case's working rules are in [AGENTS.md](./AGENTS.md).
 
 ## Goal
 
@@ -25,7 +25,7 @@ A calculator that turns a planned **Composition** (chosen by the user) and a **S
 - **Series mass** = sum of all **Weighed amounts**, with no overage. An overage field may be added later.
 - Exactly one **Balance component** («до 100 %»). It defaults to «Вода очищенная» when that is present and can be moved to another component. It absorbs the rounding remainder, so the sum of Weighed amounts equals the Series mass exactly.
 - Without a Balance component, the program warns when Shares do not add up to 100 %.
-- Weighed amounts are rounded to 0.01 g.
+- Weighed amounts are rounded to 0.01 g, half away from zero («школьное»: 12.345 → 12.35), not .NET's default banker's rounding. Arithmetic uses `decimal`.
 - The user sets the component order (move up/down). It is the order of addition.
 - **Acid ratio**: applies only when the Composition contains both `Хитозан` and `HCl, 5-% раствор`. Then acid = chitosan Weighed amount × ratio, and the acid's Share field is locked and labelled «по хитозану».
   - The ratio is 5.73 g/g: 22.92 g of solution for 4 g of chitosan in Series 301226.
@@ -77,8 +77,16 @@ A calculator that turns a planned **Composition** (chosen by the user) and a **S
 - Series 301226: `Составы` lists HCl 5 % as 14.02 g, but 22.92 g was actually used.
 - Naftifine lot is written `40825-С` in the journal. The certificate says `40826-С`. This is a journal typo; leave the journal alone.
 
+## Stack and launch (session 2, 2026-12-09)
+
+The stack, project layout, offline toolchain and deploy rules are in the case's [AGENTS.md](./AGENTS.md), with rationale in ADR-0003 and ADR-0004. Design points decided in this session that are not covered there:
+
+- Catalog format: `catalog.json` via `System.Text.Json`, with Cyrillic written unescaped so the file stays editable in Notepad. The last Composition and Series mass go in a separate `state.json`.
+- Shortcut on the desktop only, with no Start menu entry.
+- Single instance: a second launch brings the open window to the front.
+- Toolchain versions: SDK 10.0.404, runtime 10.0.15, `dotnet` on the user PATH. No Visual Studio.
+
 ## Next steps
 
 1. Write the spec / issues in `.scratch/naftifine-calculator/` (see `docs/agents/issue-tracker.md`).
-2. Implementation choices still open, to be decided by the agent: WinForms vs WPF, catalog file format, project layout, tests (`/tdd` for the calculation core).
-3. Commit the glossary, ADRs and this handoff (nothing has been committed yet).
+2. Implement test-first, starting with the calculation core.
