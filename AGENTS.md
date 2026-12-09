@@ -2,7 +2,10 @@ This is my Agent Kit, a shared harness for any project. The root holds shared sk
 
 ## Language
 
-The user speaks Russian: reply in Russian. Everything written for agents is in English: AGENTS.md and CLAUDE.md, skills, glossaries, ADRs, specs and issues, handoffs, code identifiers and comments, and folder names (`cases/`, not `кейсы/`).
+The user speaks Russian. Text has two audiences, and each gets its own language:
+
+- **Russian, for people:** replies in chat, specs and issues in `.scratch/`, commit messages, pull request titles and bodies, and anything else posted to GitHub (issues, comments, reviews, release notes). When a skill's template has English headings, translate them.
+- **English, for agents:** AGENTS.md and CLAUDE.md, skills, glossaries, ADRs, handoffs, code identifiers and comments, and folder names (`cases/`, not `кейсы/`).
 
 ## Agent skills
 
