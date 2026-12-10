@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -9,6 +10,7 @@ namespace NaftifineCalculator.Core;
 /// and Cyrillic left unescaped so the file stays editable in Notepad.
 /// A missing file is created from <see cref="InitialCatalog"/>; a file that cannot be read
 /// is reported with <see cref="CatalogFileException"/> and never overwritten.
+/// Comments are refused: the next save would drop them, so such a file is reported as unreadable instead.
 /// </summary>
 public sealed class JsonFileCatalogStore(string path) : ICatalogStore
 {
@@ -19,8 +21,7 @@ public sealed class JsonFileCatalogStore(string path) : ICatalogStore
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        // The user may edit the file by hand.
-        ReadCommentHandling = JsonCommentHandling.Skip,
+        // The user may edit the file by hand; a stray trailing comma is harmless.
         AllowTrailingCommas = true,
     };
 
@@ -42,6 +43,12 @@ public sealed class JsonFileCatalogStore(string path) : ICatalogStore
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             throw Unreadable($"файл не открывается: {e.Message}", e);
+        }
+
+        if (FirstCommentLine(text) is { } commentLine)
+        {
+            throw Unreadable($"в файле есть комментарий (строка {commentLine}). Программа не хранит комментарии " +
+                             "и стёрла бы их при следующем сохранении — удалите их.");
         }
 
         CatalogFile? file;
@@ -130,6 +137,33 @@ public sealed class JsonFileCatalogStore(string path) : ICatalogStore
                 }
             }
         }
+    }
+
+    /// <summary>The line (from 1) of the first comment in the JSON text; null when there is none.</summary>
+    private static int? FirstCommentLine(string text)
+    {
+        var bytes = Encoding.UTF8.GetBytes(text);
+        var reader = new Utf8JsonReader(bytes, new JsonReaderOptions
+        {
+            CommentHandling = JsonCommentHandling.Allow,
+            AllowTrailingCommas = true,
+        });
+        try
+        {
+            while (reader.Read())
+            {
+                if (reader.TokenType == JsonTokenType.Comment)
+                {
+                    return bytes.AsSpan(0, (int)reader.TokenStartIndex).Count((byte)'\n') + 1;
+                }
+            }
+        }
+        catch (JsonException)
+        {
+            // Malformed JSON is reported by the deserializer, with its position.
+        }
+
+        return null;
     }
 
     private CatalogFileException Unreadable(string reason, Exception? inner = null) =>

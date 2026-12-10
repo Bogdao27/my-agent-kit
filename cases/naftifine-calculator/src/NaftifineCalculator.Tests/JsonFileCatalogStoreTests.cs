@@ -100,6 +100,8 @@ public sealed class JsonFileCatalogStoreTests : IDisposable
     [InlineData("{ \"components\": [ { \"name\": \"R\", \"solution\": { \"concentration\": 5, \"startingSubstanceName\": \"S\", \"startingSubstanceConcentration\": 0 } } ] }", "«R»: концентрации раствора")]
     [InlineData("{ \"components\": [ { \"name\": \"R\", \"solution\": { \"concentration\": 40, \"startingSubstanceName\": \"S\", \"startingSubstanceConcentration\": 36 } } ] }", "«R»: концентрации раствора")]
     [InlineData("{ \"components\": [ { \"name\": \"R\", \"solution\": { \"concentration\": 5, \"startingSubstanceConcentration\": 36 } } ] }", "«R»: не указано исходное вещество")]
+    [InlineData("{\n  // ДМСО добавлен вручную\n  \"components\": [ { \"name\": \"ДМСО\" } ]\n}", "комментарий (строка 2)")]
+    [InlineData("{ \"components\": [ { \"name\": \"ДМСО\" /* сорт */ } ] }", "комментарий (строка 1)")]
     public void An_unreadable_file_gives_a_message_with_the_reason_and_is_left_untouched(string content, string reason)
     {
         File.WriteAllText(CatalogPath, content);
@@ -109,5 +111,13 @@ public sealed class JsonFileCatalogStoreTests : IDisposable
         Assert.Contains(CatalogPath, error.Message);
         Assert.Contains(reason, error.Message);
         Assert.Equal(content, File.ReadAllText(CatalogPath));
+    }
+
+    [Fact]
+    public void Trailing_commas_left_after_a_hand_edit_are_accepted()
+    {
+        File.WriteAllText(CatalogPath, "{ \"components\": [ { \"name\": \"ДМСО\", }, ], }");
+
+        Assert.Equal([new CatalogComponent("ДМСО")], new JsonFileCatalogStore(CatalogPath).Load());
     }
 }
