@@ -1,13 +1,21 @@
+using System.ComponentModel;
+
 namespace NaftifineCalculator.Core;
 
-public sealed class CalculationModel
+/// <summary>
+/// The state of one calculation (header and Composition) and every calculation rule.
+/// Its operations mirror what the user does; its result is <see cref="Sheet"/>, from which
+/// both the window and the printed Weighing sheet are built. It never shows dialogs.
+/// Components are addressed by name: a Composition holds each Component at most once.
+/// </summary>
+public sealed class CalculationModel : INotifyPropertyChanged
 {
+    private readonly ComponentCatalog _catalog;
     private readonly List<CompositionEntry> _composition = [];
+    private CompositionEntry? _balance;
     private DateOnly _date;
     private string _seriesNumber = "";
     private string _seriesMassText = "";
-
-    private readonly ComponentCatalog _catalog;
 
     public CalculationModel(ICatalogStore catalogStore, DateOnly today)
     {
@@ -16,6 +24,9 @@ public sealed class CalculationModel
         Sheet = Calculate();
     }
 
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>The current result. It is recalculated after every operation, and <see cref="PropertyChanged"/> announces it.</summary>
     public WeighingSheet Sheet { get; private set; }
 
     /// <summary>The Components the user can add, in catalog order.</summary>
@@ -24,21 +35,25 @@ public sealed class CalculationModel
     public void SetSeriesNumber(string number)
     {
         _seriesNumber = number;
-        Sheet = Calculate();
+        Recalculate();
     }
 
     public void SetDate(DateOnly date)
     {
         _date = date;
-        Sheet = Calculate();
+        Recalculate();
     }
 
     public void SetSeriesMass(string text)
     {
         _seriesMassText = text;
-        Sheet = Calculate();
+        Recalculate();
     }
 
+    /// <summary>
+    /// Adds a catalog Component to the end of the Composition. «Вода очищенная» becomes the
+    /// Balance component when no Component carries the mark yet.
+    /// </summary>
     public AddComponentResult AddComponent(string name)
     {
         var component = _catalog.Find(name);
@@ -52,15 +67,27 @@ public sealed class CalculationModel
             return AddComponentResult.AlreadyInComposition;
         }
 
-        _composition.Add(new CompositionEntry(component));
-        Sheet = Calculate();
+        var entry = new CompositionEntry(component);
+        _composition.Add(entry);
+        if (_balance is null && ComponentCatalog.SameName(component.Name, InitialCatalog.PurifiedWater))
+        {
+            _balance = entry;
+        }
+
+        Recalculate();
         return AddComponentResult.Added;
     }
 
     public void RemoveComponent(string componentName)
     {
-        _composition.Remove(GetEntry(componentName));
-        Sheet = Calculate();
+        var entry = GetEntry(componentName);
+        _composition.Remove(entry);
+        if (_balance == entry)
+        {
+            _balance = null;
+        }
+
+        Recalculate();
     }
 
     /// <summary>Moves the Component one place earlier in the order of addition; the first one stays put.</summary>
@@ -72,7 +99,29 @@ public sealed class CalculationModel
     public void ClearComposition()
     {
         _composition.Clear();
-        Sheet = Calculate();
+        _balance = null;
+        Recalculate();
+    }
+
+    /// <summary>Sets the Share text the user typed; blank counts as 0, a comma or a dot separates decimals.</summary>
+    public void SetShare(string componentName, string text)
+    {
+        GetEntry(componentName).ShareText = text;
+        Recalculate();
+    }
+
+    /// <summary>Makes the Component the Balance component, taking the mark off any other Component.</summary>
+    public void SetBalance(string componentName)
+    {
+        _balance = GetEntry(componentName);
+        Recalculate();
+    }
+
+    /// <summary>Takes the Balance mark off; every Share is then entered by hand.</summary>
+    public void ClearBalance()
+    {
+        _balance = null;
+        Recalculate();
     }
 
     private void Move(string componentName, int offset)
@@ -87,13 +136,13 @@ public sealed class CalculationModel
 
         _composition.RemoveAt(index);
         _composition.Insert(target, entry);
-        Sheet = Calculate();
+        Recalculate();
     }
 
-    public void SetShare(string componentName, string text)
+    private void Recalculate()
     {
-        GetEntry(componentName).ShareText = text;
         Sheet = Calculate();
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Sheet)));
     }
 
     private CompositionEntry? FindEntry(string componentName) =>
@@ -116,13 +165,52 @@ public sealed class CalculationModel
             issues.Add(new(IssueSeverity.Error, IssueKind.InvalidSeriesMass, "Введите массу серии больше нуля."));
         }
 
-        var rows = _composition.Select((entry, index) =>
+        // Pass 1: Components with an entered Share. An unreadable Share counts as 0 in the sums
+        // but has no Share or Weighed amount of its own.
+        var shares = new Dictionary<CompositionEntry, decimal?>();
+        var amounts = new Dictionary<CompositionEntry, decimal?>();
+        foreach (var entry in _composition.Where(e => e != _balance))
         {
-            NumberInput.TryParse(entry.ShareText, out var parsedShare);
+            if (!NumberInput.TryParse(entry.ShareText, out var parsedShare) || parsedShare < 0)
+            {
+                issues.Add(new(IssueSeverity.Error, IssueKind.InvalidShare,
+                    $"Доля «{entry.Name}» должна быть неотрицательным числом.", entry.Name));
+                shares[entry] = null;
+                amounts[entry] = null;
+                continue;
+            }
+
             var share = parsedShare ?? 0m;
-            decimal? amount = mass is { } m ? Rounding.ToHundredthGram(m * share / 100m) : null;
-            return new WeighingSheetRow(index + 1, entry.Name, share, amount);
-        }).ToList();
+            shares[entry] = share;
+            amounts[entry] = mass is { } m ? Rounding.ToHundredthGram(m * share / 100m) : null;
+        }
+
+        var enteredShareSum = shares.Values.Sum() ?? 0m;
+        if (_balance is not null)
+        {
+            // Pass 2: the Balance component takes what remains, which also absorbs the rounding remainder.
+            var balanceShare = 100m - enteredShareSum;
+            decimal? balanceAmount = mass is { } m ? m - (amounts.Values.Sum() ?? 0m) : null;
+            shares[_balance] = balanceShare;
+            amounts[_balance] = balanceAmount;
+            if (balanceShare < 0 || balanceAmount < 0)
+            {
+                issues.Add(new(IssueSeverity.Error, IssueKind.NegativeBalance,
+                    $"Доли остальных компонентов больше 100 %: на «{_balance.Name}» ничего не остаётся.", _balance.Name));
+            }
+        }
+        else if (_composition.Count > 0 && enteredShareSum != 100m)
+        {
+            issues.Add(new(IssueSeverity.Warning, IssueKind.SharesNotHundred,
+                $"Сумма долей {Format.Percent(enteredShareSum)} %, а не 100 %, и компонента «до 100 %» нет."));
+        }
+
+        var rows = _composition.Select((entry, index) => new WeighingSheetRow(
+            index + 1,
+            entry.Name,
+            shares[entry],
+            amounts[entry],
+            entry == _balance ? ComputedShareReason.Balance : null)).ToList();
 
         decimal? total = mass is null ? null : rows.Sum(r => r.WeighedAmount);
         return new WeighingSheet(_seriesNumber, _date, mass, rows, total, issues);

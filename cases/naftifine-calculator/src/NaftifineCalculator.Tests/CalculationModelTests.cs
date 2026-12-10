@@ -145,6 +145,234 @@ public class CalculationModelTests
         Assert.Equal(100m, model.Sheet.SeriesMass);
     }
 
+    [Fact]
+    public void Purified_water_becomes_the_balance_component_and_takes_what_remains_to_100_percent()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("200");
+        model.AddComponent("ДМСО");
+        model.AddComponent("Вода очищенная");
+        model.SetShare("ДМСО", "15");
+
+        var water = model.Sheet.Rows.Single(r => r.ComponentName == "Вода очищенная");
+
+        Assert.Equal(ComputedShareReason.Balance, water.ShareReason);
+        Assert.Equal(85m, water.Share);
+        Assert.Equal(170.00m, water.WeighedAmount);
+        Assert.Null(model.Sheet.Rows.Single(r => r.ComponentName == "ДМСО").ShareReason);
+    }
+
+    [Fact]
+    public void The_balance_component_absorbs_rounding_so_weighed_amounts_add_up_to_the_series_mass()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("130");
+        model.AddComponent("ДМСО");
+        model.AddComponent("Мочевина");
+        model.AddComponent("Глицерин");
+        model.AddComponent("Вода очищенная");
+        model.SetShare("ДМСО", "3,333");     // 4.3329 g → 4.33
+        model.SetShare("Мочевина", "3,333"); // 4.33
+        model.SetShare("Глицерин", "3,333"); // 4.33
+
+        var sheet = model.Sheet;
+
+        // 90.001 % of 130 g would round to 117.00 g; the remainder makes it 117.01 g.
+        Assert.Equal([4.33m, 4.33m, 4.33m, 117.01m], sheet.Rows.Select(r => r.WeighedAmount));
+        Assert.Equal(90.001m, sheet.Rows[3].Share);
+        Assert.Equal(130.00m, sheet.Total);
+    }
+
+    [Theory]
+    [InlineData("Вода очищенная")]
+    [InlineData("ДМСО")]
+    public void A_share_entered_for_the_balance_component_is_ignored(string firstAdded)
+    {
+        var model = NewModel();
+        model.SetSeriesMass("100");
+        model.AddComponent(firstAdded);
+        model.AddComponent(firstAdded == "ДМСО" ? "Вода очищенная" : "ДМСО");
+        model.SetShare("Вода очищенная", "50");
+        model.SetShare("ДМСО", "10");
+
+        var water = model.Sheet.Rows.Single(r => r.ComponentName == "Вода очищенная");
+
+        Assert.Equal(90m, water.Share);
+        Assert.Equal(90.00m, water.WeighedAmount);
+    }
+
+    [Fact]
+    public void Purified_water_is_not_marked_when_another_component_already_is()
+    {
+        var model = NewModel();
+        model.AddComponent("ГПМЦ 4000");
+        model.SetBalance("ГПМЦ 4000");
+
+        model.AddComponent("Вода очищенная");
+
+        Assert.Equal(["ГПМЦ 4000"], model.Sheet.Rows.Where(r => r.IsBalance).Select(r => r.ComponentName));
+    }
+
+    [Fact]
+    public void The_balance_mark_moves_to_another_component_and_stays_on_one_component_only()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("100");
+        model.AddComponent("Вода очищенная");
+        model.AddComponent("ГПМЦ 4000");
+        model.SetShare("Вода очищенная", "97");
+
+        model.SetBalance("ГПМЦ 4000");
+
+        var sheet = model.Sheet;
+        Assert.Equal(["ГПМЦ 4000"], sheet.Rows.Where(r => r.IsBalance).Select(r => r.ComponentName));
+        Assert.Equal([97.00m, 3.00m], sheet.Rows.Select(r => r.WeighedAmount));
+    }
+
+    [Fact]
+    public void Without_the_balance_mark_every_share_is_entered_by_hand()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("100");
+        model.AddComponent("Вода очищенная");
+        model.AddComponent("ДМСО");
+        model.SetShare("Вода очищенная", "80");
+        model.SetShare("ДМСО", "20");
+
+        model.ClearBalance();
+
+        var sheet = model.Sheet;
+        Assert.DoesNotContain(sheet.Rows, r => r.IsBalance || r.ShareReason is not null);
+        Assert.Equal([80.00m, 20.00m], sheet.Rows.Select(r => r.WeighedAmount));
+    }
+
+    [Fact]
+    public void Removing_the_balance_component_lets_purified_water_take_the_mark_again()
+    {
+        var model = NewModel();
+        model.AddComponent("ГПМЦ 4000");
+        model.SetBalance("ГПМЦ 4000");
+        model.RemoveComponent("ГПМЦ 4000");
+
+        model.AddComponent("Вода очищенная");
+
+        Assert.True(model.Sheet.Rows.Single().IsBalance);
+    }
+
+    [Fact]
+    public void Shares_over_100_percent_leave_a_negative_balance_and_that_is_an_error()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("100");
+        model.AddComponent("ДМСО");
+        model.AddComponent("Мочевина");
+        model.AddComponent("Вода очищенная");
+        model.SetShare("ДМСО", "60");
+        model.SetShare("Мочевина", "45");
+
+        var sheet = model.Sheet;
+
+        var issue = Assert.Single(sheet.Issues);
+        Assert.Equal((IssueSeverity.Error, IssueKind.NegativeBalance, "Вода очищенная"),
+            (issue.Severity, issue.Kind, issue.ComponentName));
+        Assert.Equal(-5m, sheet.Rows[2].Share);
+        Assert.True(sheet.HasErrors);
+    }
+
+    [Fact]
+    public void Shares_of_exactly_100_percent_leave_a_zero_balance_without_issues()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("100");
+        model.AddComponent("ДМСО");
+        model.AddComponent("Вода очищенная");
+        model.SetShare("ДМСО", "100");
+
+        Assert.Empty(model.Sheet.Issues);
+        Assert.Equal(0.00m, model.Sheet.Rows[1].WeighedAmount);
+    }
+
+    [Fact]
+    public void Without_a_balance_component_shares_not_adding_up_to_100_percent_give_a_warning()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("100");
+        model.AddComponent("ДМСО");
+        model.AddComponent("Мочевина");
+        model.SetShare("ДМСО", "60");
+        model.SetShare("Мочевина", "30");
+
+        var sheet = model.Sheet;
+
+        var issue = Assert.Single(sheet.Issues);
+        Assert.Equal((IssueSeverity.Warning, IssueKind.SharesNotHundred), (issue.Severity, issue.Kind));
+        Assert.Contains("90", issue.Message);
+        Assert.False(sheet.HasErrors);
+        Assert.Equal([60.00m, 30.00m], sheet.Rows.Select(r => r.WeighedAmount));
+        Assert.Equal(90.00m, sheet.Total);
+    }
+
+    [Fact]
+    public void Without_a_balance_component_shares_adding_up_to_100_percent_give_no_warning()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("100");
+        model.AddComponent("ДМСО");
+        model.AddComponent("Мочевина");
+        model.SetShare("ДМСО", "60,5");
+        model.SetShare("Мочевина", "39.5");
+
+        Assert.Empty(model.Sheet.Issues);
+    }
+
+    [Fact]
+    public void An_empty_composition_gives_no_share_warning()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("100");
+
+        Assert.Empty(model.Sheet.Issues);
+    }
+
+    [Theory]
+    [InlineData("пять")]
+    [InlineData("-5")]
+    public void A_share_that_is_not_a_non_negative_number_is_an_error(string shareText)
+    {
+        var model = NewModel();
+        model.SetSeriesMass("100");
+        model.AddComponent("ДМСО");
+        model.AddComponent("Вода очищенная");
+        model.SetShare("ДМСО", shareText);
+
+        var issue = Assert.Single(model.Sheet.Issues);
+        Assert.Equal((IssueSeverity.Error, IssueKind.InvalidShare, "ДМСО"),
+            (issue.Severity, issue.Kind, issue.ComponentName));
+    }
+
+    [Fact]
+    public void Every_change_announces_a_recalculated_sheet()
+    {
+        var model = NewModel();
+        var announced = new List<WeighingSheet>();
+        model.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(CalculationModel.Sheet))
+            {
+                announced.Add(model.Sheet);
+            }
+        };
+
+        model.SetSeriesMass("100");
+        model.AddComponent("ДМСО");
+        model.AddComponent("Вода очищенная");
+        model.SetShare("ДМСО", "10");
+        model.MoveUp("Вода очищенная");
+
+        Assert.Equal(5, announced.Count);
+        Assert.Equal([90.00m, 10.00m], announced[^1].Rows.Select(r => r.WeighedAmount));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("0")]

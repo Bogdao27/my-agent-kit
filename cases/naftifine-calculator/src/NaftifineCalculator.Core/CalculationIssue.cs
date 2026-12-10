@@ -13,6 +13,15 @@ public enum IssueKind
 {
     /// <summary>The Series mass is empty, not a number, or not greater than zero.</summary>
     InvalidSeriesMass,
+
+    /// <summary>A Share is not a number or is negative.</summary>
+    InvalidShare,
+
+    /// <summary>The other Shares exceed 100 %, so the Balance component's Share or Weighed amount is negative.</summary>
+    NegativeBalance,
+
+    /// <summary>There is no Balance component and the Shares do not add up to 100 %.</summary>
+    SharesNotHundred,
 }
 
 /// <summary>A warning or error about the current calculation, with a message for the user in Russian.</summary>
