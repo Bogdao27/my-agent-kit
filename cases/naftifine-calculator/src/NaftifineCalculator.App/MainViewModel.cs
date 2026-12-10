@@ -162,7 +162,7 @@ public sealed class MainViewModel : ObservableObject
         var rowsWithErrors = sheet.Issues
             .Where(i => i.Severity == IssueSeverity.Error && i.ComponentName is not null)
             .Select(i => i.ComponentName!)
-            .ToHashSet();
+            .ToHashSet(ComponentCatalog.NameComparer);
 
         SyncRows(sheet.Rows, rowsWithErrors);
 
@@ -176,7 +176,7 @@ public sealed class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(TotalText));
         OnPropertyChanged(nameof(CanPrint));
 
-        foreach (var component in _model.Catalog.Where(c => !CatalogNames.Contains(c.Name)))
+        foreach (var component in _model.Catalog.Where(c => !CatalogNames.Contains(c.Name, ComponentCatalog.NameComparer)))
         {
             CatalogNames.Add(component.Name);
         }
@@ -195,10 +195,10 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>Updates row view models in place, so a Share box being typed in is never replaced.</summary>
     private void SyncRows(IReadOnlyList<WeighingSheetRow> sheetRows, HashSet<string> rowsWithErrors)
     {
-        var existing = Rows.ToDictionary(r => r.Name);
+        var existing = Rows.ToDictionary(r => r.Name, ComponentCatalog.NameComparer);
         for (var i = Rows.Count - 1; i >= 0; i--)
         {
-            if (!sheetRows.Any(r => r.ComponentName == Rows[i].Name))
+            if (!sheetRows.Any(r => ComponentCatalog.NameComparer.Equals(r.ComponentName, Rows[i].Name)))
             {
                 Rows.RemoveAt(i);
             }

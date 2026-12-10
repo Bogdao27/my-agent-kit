@@ -64,6 +64,16 @@ public class CalculationModelTests
     }
 
     [Fact]
+    public void The_component_name_comparer_ignores_case_and_surrounding_spaces_so_the_window_matches_rows_the_same_way()
+    {
+        var comparer = ComponentCatalog.NameComparer;
+
+        Assert.True(comparer.Equals("  гпмц к200м ", "ГПМЦ К200М"));
+        Assert.Equal(comparer.GetHashCode("  гпмц к200м "), comparer.GetHashCode("ГПМЦ К200М"));
+        Assert.False(comparer.Equals("ГПМЦ 4000", "ГПМЦ К200М"));
+    }
+
+    [Fact]
     public void A_name_missing_from_the_catalog_joins_the_composition_and_is_saved_to_the_catalog_as_a_plain_component()
     {
         var store = new InMemoryCatalogStore(InitialCatalog.Components);
