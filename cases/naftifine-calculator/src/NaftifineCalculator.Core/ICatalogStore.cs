@@ -1,8 +1,8 @@
 namespace NaftifineCalculator.Core;
 
 /// <summary>
-/// Where the Component catalog lives between launches. Ticket 01 keeps it in memory;
-/// ticket 02 adds a <c>catalog.json</c> store behind the same interface.
+/// Where the Component catalog lives between launches: <see cref="JsonFileCatalogStore"/> in the program,
+/// <see cref="InMemoryCatalogStore"/> in tests.
 /// </summary>
 public interface ICatalogStore
 {
@@ -11,7 +11,7 @@ public interface ICatalogStore
     void Save(IReadOnlyList<CatalogComponent> components);
 }
 
-/// <summary>A catalog store that keeps the catalog in memory only. Used by tests and by ticket 01's window.</summary>
+/// <summary>A catalog store that keeps the catalog in memory only. Used by tests.</summary>
 public sealed class InMemoryCatalogStore(IEnumerable<CatalogComponent> components) : ICatalogStore
 {
     private IReadOnlyList<CatalogComponent> _components = [.. components];

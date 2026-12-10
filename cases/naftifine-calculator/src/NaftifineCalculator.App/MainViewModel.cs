@@ -14,13 +14,15 @@ public sealed class MainViewModel : ObservableObject
     private string _seriesMassText = "";
     private string _newComponentText = "";
     private string _addMessage = "";
+    private bool _acidRatioWasRequired;
 
     public MainViewModel(CalculationModel model)
     {
         _model = model;
-        CatalogNames = [.. model.Catalog.Select(c => c.Name)];
         AddComponentCommand = new RelayCommand(AddComponent);
         ClearCompositionCommand = new RelayCommand(ClearComposition);
+        ChangeAcidRatioCommand = new RelayCommand(
+            () => AcidRatioDialogRequested?.Invoke(this, _model.Sheet.AcidRatioRequired));
         _model.PropertyChanged += OnModelChanged;
         Refresh();
     }
@@ -66,7 +68,29 @@ public sealed class MainViewModel : ObservableObject
         }
     }
 
-    public IReadOnlyList<string> CatalogNames { get; }
+    /// <summary>
+    /// Asks the window for the Acid ratio dialog. The argument is true when the ratio is required,
+    /// and the dialog then also offers «задать долю вручную».
+    /// </summary>
+    public event EventHandler<bool>? AcidRatioDialogRequested;
+
+    /// <summary>Catalog names offered for adding; it grows when a new Component is entered.</summary>
+    public ObservableCollection<string> CatalogNames { get; } = [];
+
+    /// <summary>The Acid ratio as shown next to «Изменить…».</summary>
+    public string AcidRatioText => _model.AcidRatio is { } ratio ? $"{FormatRatio(ratio)} г/г" : "не задано";
+
+    /// <summary>The Acid ratio as the dialog's box starts with; empty when none is set.</summary>
+    public string AcidRatioInputText => _model.AcidRatio is { } ratio ? FormatRatio(ratio) : "";
+
+    public ICommand ChangeAcidRatioCommand { get; }
+
+    /// <summary>Saves the Acid ratio the user typed; false when it is not a positive number.</summary>
+    public bool SetAcidRatio(string text) => _model.SetAcidRatio(text);
+
+    public void SetAcidShareManually() => _model.SetAcidShareManually();
+
+    private static string FormatRatio(decimal ratio) => ratio.ToString("0.####", Format.Culture);
 
     public string NewComponentText
     {
@@ -146,6 +170,21 @@ public sealed class MainViewModel : ObservableObject
 
         OnPropertyChanged(nameof(Date));
         OnPropertyChanged(nameof(TotalText));
+
+        foreach (var component in _model.Catalog.Where(c => !CatalogNames.Contains(c.Name)))
+        {
+            CatalogNames.Add(component.Name);
+        }
+
+        OnPropertyChanged(nameof(AcidRatioText));
+
+        // Ask once each time the ratio becomes required; «Изменить…» reopens the dialog after a cancel.
+        if (sheet.AcidRatioRequired && !_acidRatioWasRequired)
+        {
+            AcidRatioDialogRequested?.Invoke(this, true);
+        }
+
+        _acidRatioWasRequired = sheet.AcidRatioRequired;
     }
 
     /// <summary>Updates row view models in place, so a Share box being typed in is never replaced.</summary>

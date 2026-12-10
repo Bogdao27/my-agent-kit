@@ -1,18 +1,39 @@
 using System.Windows;
+using System.Windows.Threading;
 using NaftifineCalculator.Core;
 
 namespace NaftifineCalculator.App;
 
 public partial class MainWindow : Window
 {
-    public MainWindow()
+    private readonly MainViewModel _viewModel;
+
+    public MainWindow(CalculationModel model)
     {
         InitializeComponent();
+        _viewModel = new MainViewModel(model);
+        _viewModel.AcidRatioDialogRequested += OnAcidRatioDialogRequested;
+        DataContext = _viewModel;
+    }
 
-        // Ticket 02 replaces the in-memory store with the catalog.json store.
-        var model = new CalculationModel(
-            new InMemoryCatalogStore(InitialCatalog.Components),
-            DateOnly.FromDateTime(DateTime.Today));
-        DataContext = new MainViewModel(model);
+    private void OnAcidRatioDialogRequested(object? sender, bool offerManualShare) =>
+        // Posted, so the dialog opens after the edit that asked for it has finished.
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, () => ShowAcidRatioDialog(offerManualShare));
+
+    private void ShowAcidRatioDialog(bool offerManualShare)
+    {
+        var dialog = new AcidRatioDialog(_viewModel.AcidRatioInputText, offerManualShare, _viewModel.SetAcidRatio)
+        {
+            Owner = this,
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        if (dialog.ManualShareChosen)
+        {
+            _viewModel.SetAcidShareManually();
+        }
     }
 }

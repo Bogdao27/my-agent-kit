@@ -30,8 +30,12 @@ public sealed class CompositionRowViewModel : ObservableObject
     public string ShareReasonText => _row.ShareReason switch
     {
         ComputedShareReason.Balance => "до 100 %",
+        ComputedShareReason.ByChitosan => "по хитозану",
         _ => "",
     };
+
+    /// <summary>Starting substance and water under a Solution component; empty for other rows.</summary>
+    public IReadOnlyList<BreakdownLineViewModel> Breakdown { get; private set; } = [];
 
     /// <summary>What the Share box shows: the user's own text, or the computed Share when it is locked.</summary>
     public string ShareText
@@ -94,5 +98,15 @@ public sealed class CompositionRowViewModel : ObservableObject
         OnPropertyChanged(nameof(ShareText));
         OnPropertyChanged(nameof(IsBalance));
         OnPropertyChanged(nameof(WeighedAmountText));
+
+        IReadOnlyList<BreakdownLineViewModel> breakdown =
+            [.. row.Breakdown.Select(l => new BreakdownLineViewModel(l.Name, Format.Grams(l.WeighedAmount)))];
+        if (!breakdown.SequenceEqual(Breakdown))
+        {
+            Breakdown = breakdown;
+            OnPropertyChanged(nameof(Breakdown));
+        }
     }
 }
+
+public sealed record BreakdownLineViewModel(string Name, string WeighedAmountText);

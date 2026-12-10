@@ -46,6 +46,12 @@
             <TextBlock Text="Масса серии, г" VerticalAlignment="Center" Margin="20,0,6,0" />
             <TextBox x:Name="SeriesMassBox" Width="100" VerticalContentAlignment="Center"
                      Text="{Binding SeriesMassText, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock VerticalAlignment="Center" Margin="20,0,6,0"
+                       ToolTip="Сколько граммов «HCl, 5-% раствор» нужно на 1 г «Хитозан»">
+                <Run Text="Соотношение кислоты:" />
+                <Run Text="{Binding AcidRatioText, Mode=OneWay}" FontWeight="SemiBold" />
+            </TextBlock>
+            <Button Content="Изменить…" Padding="8,2" Command="{Binding ChangeAcidRatioCommand}" />
         </WrapPanel>
 
         <!-- Adding components. -->
@@ -91,54 +97,76 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type app:CompositionRowViewModel}">
                         <Border BorderBrush="#DDD" BorderThickness="0,0,0,1" Padding="0,3">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="{StaticResource NumberColumn}" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="{StaticResource ShareColumn}" />
-                                    <ColumnDefinition Width="{StaticResource BalanceColumn}" />
-                                    <ColumnDefinition Width="{StaticResource AmountColumn}" />
-                                    <ColumnDefinition Width="{StaticResource ActionsColumn}" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="{Binding Number}" Margin="4,0"
-                                           VerticalAlignment="Center" />
-                                <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="4,0"
-                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="4,0">
-                                    <TextBox Width="80" VerticalContentAlignment="Center"
-                                             Text="{Binding ShareText, UpdateSourceTrigger=PropertyChanged}"
-                                             IsReadOnly="{Binding IsShareComputed}">
-                                        <TextBox.Style>
-                                            <Style TargetType="TextBox">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsShareComputed}" Value="True">
-                                                        <Setter Property="Background" Value="#EEE" />
-                                                        <Setter Property="Focusable" Value="False" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding HasError}" Value="True">
-                                                        <Setter Property="BorderBrush" Value="Red" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBox.Style>
-                                    </TextBox>
-                                    <TextBlock Text="{Binding ShareReasonText}" Foreground="Gray"
-                                               FontStyle="Italic" VerticalAlignment="Center" Margin="6,0,0,0" />
-                                </StackPanel>
-                                <CheckBox Grid.Column="3" IsChecked="{Binding IsBalance}"
-                                          HorizontalAlignment="Center" VerticalAlignment="Center"
-                                          ToolTip="Компонент «до 100 %» забирает остаток до массы серии" />
-                                <TextBlock Grid.Column="4" Text="{Binding WeighedAmountText}" Margin="4,0"
-                                           HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                <StackPanel Grid.Column="5" Orientation="Horizontal" HorizontalAlignment="Right">
-                                    <Button Content="▲" ToolTip="Выше" Style="{StaticResource RowButton}"
-                                            Command="{Binding MoveUpCommand}" />
-                                    <Button Content="▼" ToolTip="Ниже" Style="{StaticResource RowButton}"
-                                            Command="{Binding MoveDownCommand}" />
-                                    <Button Content="✕" ToolTip="Удалить из состава" Style="{StaticResource RowButton}"
-                                            Command="{Binding RemoveCommand}" />
-                                </StackPanel>
-                            </Grid>
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="{StaticResource NumberColumn}" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="{StaticResource ShareColumn}" />
+                                        <ColumnDefinition Width="{StaticResource BalanceColumn}" />
+                                        <ColumnDefinition Width="{StaticResource AmountColumn}" />
+                                        <ColumnDefinition Width="{StaticResource ActionsColumn}" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Number}" Margin="4,0"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="4,0"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="4,0">
+                                        <TextBox Width="80" VerticalContentAlignment="Center"
+                                                 Text="{Binding ShareText, UpdateSourceTrigger=PropertyChanged}"
+                                                 IsReadOnly="{Binding IsShareComputed}">
+                                            <TextBox.Style>
+                                                <Style TargetType="TextBox">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsShareComputed}" Value="True">
+                                                            <Setter Property="Background" Value="#EEE" />
+                                                            <Setter Property="Focusable" Value="False" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding HasError}" Value="True">
+                                                            <Setter Property="BorderBrush" Value="Red" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBox.Style>
+                                        </TextBox>
+                                        <TextBlock Text="{Binding ShareReasonText}" Foreground="Gray"
+                                                   FontStyle="Italic" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                    </StackPanel>
+                                    <CheckBox Grid.Column="3" IsChecked="{Binding IsBalance}"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              ToolTip="Компонент «до 100 %» забирает остаток до массы серии" />
+                                    <TextBlock Grid.Column="4" Text="{Binding WeighedAmountText}" Margin="4,0"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="5" Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button Content="▲" ToolTip="Выше" Style="{StaticResource RowButton}"
+                                                Command="{Binding MoveUpCommand}" />
+                                        <Button Content="▼" ToolTip="Ниже" Style="{StaticResource RowButton}"
+                                                Command="{Binding MoveDownCommand}" />
+                                        <Button Content="✕" ToolTip="Удалить из состава" Style="{StaticResource RowButton}"
+                                                Command="{Binding RemoveCommand}" />
+                                    </StackPanel>
+                                </Grid>
+                                <!-- Breakdown of a Solution component: Starting substance, then water. -->
+                                <ItemsControl ItemsSource="{Binding Breakdown}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type app:BreakdownLineViewModel}">
+                                            <Grid TextElement.Foreground="DimGray" Margin="0,1,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="{StaticResource NumberColumn}" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="{StaticResource ShareColumn}" />
+                                                    <ColumnDefinition Width="{StaticResource BalanceColumn}" />
+                                                    <ColumnDefinition Width="{StaticResource AmountColumn}" />
+                                                    <ColumnDefinition Width="{StaticResource ActionsColumn}" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="1" Margin="24,0,4,0" Text="{Binding Name, StringFormat='в т. ч. {0}'}" />
+                                                <TextBlock Grid.Column="4" Margin="4,0" HorizontalAlignment="Right"
+                                                           Text="{Binding WeighedAmountText}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
