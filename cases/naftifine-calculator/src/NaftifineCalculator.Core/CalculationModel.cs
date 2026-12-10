@@ -10,6 +10,10 @@ namespace NaftifineCalculator.Core;
 /// </summary>
 public sealed class CalculationModel : INotifyPropertyChanged
 {
+    /// <summary>How the water part of a Solution component's breakdown is named.</summary>
+    public const string WaterName = "Вода";
+
+
     private readonly ComponentCatalog _catalog;
     private readonly List<CompositionEntry> _composition = [];
     private CompositionEntry? _balance;
@@ -51,20 +55,30 @@ public sealed class CalculationModel : INotifyPropertyChanged
     }
 
     /// <summary>
-    /// Adds a catalog Component to the end of the Composition. «Вода очищенная» becomes the
-    /// Balance component when no Component carries the mark yet.
+    /// Adds a Component to the end of the Composition. A name missing from the catalog is first saved
+    /// there as a plain Component. «Вода очищенная» becomes the Balance component when no Component
+    /// carries the mark yet.
     /// </summary>
+    /// <exception cref="ArgumentException">The name is blank.</exception>
+    /// <exception cref="CatalogFileException">The new Component could not be saved; nothing was added.</exception>
     public AddComponentResult AddComponent(string name)
     {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new ArgumentException("A Component name cannot be blank.", nameof(name));
+        }
+
+        if (FindEntry(name) is not null)
+        {
+            return AddComponentResult.AlreadyInComposition;
+        }
+
+        var result = AddComponentResult.Added;
         var component = _catalog.Find(name);
         if (component is null)
         {
-            return AddComponentResult.NotInCatalog;
-        }
-
-        if (FindEntry(component.Name) is not null)
-        {
-            return AddComponentResult.AlreadyInComposition;
+            component = _catalog.Add(name);
+            result = AddComponentResult.AddedToCatalog;
         }
 
         var entry = new CompositionEntry(component);
@@ -75,7 +89,7 @@ public sealed class CalculationModel : INotifyPropertyChanged
         }
 
         Recalculate();
-        return AddComponentResult.Added;
+        return result;
     }
 
     public void RemoveComponent(string componentName)
@@ -210,10 +224,28 @@ public sealed class CalculationModel : INotifyPropertyChanged
             entry.Name,
             shares[entry],
             amounts[entry],
-            entry == _balance ? ComputedShareReason.Balance : null)).ToList();
+            entry == _balance ? ComputedShareReason.Balance : null,
+            Breakdown(entry.Component, amounts[entry]))).ToList();
 
         decimal? total = mass is null ? null : rows.Sum(r => r.WeighedAmount);
         return new WeighingSheet(_seriesNumber, _date, mass, rows, total, issues);
+    }
+
+    /// <summary>Starting substance = round(amount × solution % / starting substance %); water takes the rest.</summary>
+    private static IReadOnlyList<BreakdownLine> Breakdown(CatalogComponent component, decimal? amount)
+    {
+        if (component.Solution is not { } solution || amount is not { } solutionAmount)
+        {
+            return [];
+        }
+
+        var starting = Rounding.ToHundredthGram(
+            solutionAmount * solution.Concentration / solution.StartingSubstanceConcentration);
+        return
+        [
+            new(BreakdownPart.StartingSubstance, solution.StartingSubstanceName, starting),
+            new(BreakdownPart.Water, WaterName, solutionAmount - starting),
+        ];
     }
 
     private sealed class CompositionEntry(CatalogComponent component)

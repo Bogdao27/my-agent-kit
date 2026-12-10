@@ -18,15 +18,31 @@ public sealed record WeighingSheet(
 /// <param name="Share">The Share in % (w/w) as used in the calculation; an empty entry counts as 0.</param>
 /// <param name="WeighedAmount">In grams, rounded to 0.01 g; null when it cannot be calculated.</param>
 /// <param name="ShareReason">Why the Share was computed rather than entered; null when the user entered it.</param>
+/// <param name="Breakdown">
+/// For a Solution component with a Weighed amount: its Starting substance, then water, adding up exactly
+/// to <paramref name="WeighedAmount"/>. Empty otherwise.
+/// </param>
 public sealed record WeighingSheetRow(
     int Number,
     string ComponentName,
     decimal? Share,
     decimal? WeighedAmount,
-    ComputedShareReason? ShareReason = null)
+    ComputedShareReason? ShareReason,
+    IReadOnlyList<BreakdownLine> Breakdown)
 {
     /// <summary>True for the Balance component («до 100 %»).</summary>
     public bool IsBalance => ShareReason == ComputedShareReason.Balance;
+}
+
+/// <summary>One part of a Solution component's Weighed amount, shown under it.</summary>
+/// <param name="Name">The Starting substance, e.g. «HCl 36 %», or «Вода».</param>
+/// <param name="WeighedAmount">In grams, rounded to 0.01 g.</param>
+public sealed record BreakdownLine(BreakdownPart Part, string Name, decimal WeighedAmount);
+
+public enum BreakdownPart
+{
+    StartingSubstance,
+    Water,
 }
 
 /// <summary>Why a row's Share is computed by the program and its Share field is locked.</summary>

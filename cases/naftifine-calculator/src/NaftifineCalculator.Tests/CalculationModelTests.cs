@@ -64,13 +64,32 @@ public class CalculationModelTests
     }
 
     [Fact]
-    public void A_name_missing_from_the_catalog_is_not_added()
+    public void A_name_missing_from_the_catalog_joins_the_composition_and_is_saved_to_the_catalog_as_a_plain_component()
     {
-        // Ticket 02 replaces this: a new name is added to the composition and saved to the catalog.
-        var model = NewModel();
+        var store = new InMemoryCatalogStore(InitialCatalog.Components);
+        var model = new CalculationModel(store, Today);
+        model.SetSeriesMass("100");
 
-        Assert.Equal(AddComponentResult.NotInCatalog, model.AddComponent("Карбомер"));
-        Assert.Empty(model.Sheet.Rows);
+        Assert.Equal(AddComponentResult.AddedToCatalog, model.AddComponent("  Карбомер "));
+        model.SetShare("Карбомер", "1");
+
+        Assert.Equal((1, "Карбомер", 1.00m), model.Sheet.Rows.Select(r => (r.Number, r.ComponentName, r.WeighedAmount)).Single());
+        Assert.Contains(model.Catalog, c => c.Name == "Карбомер");
+        Assert.Equal(new CatalogComponent("Карбомер"), store.Load()[^1]);
+        Assert.Equal(17, store.Load().Count);
+        Assert.Contains(new CalculationModel(store, Today).Catalog, c => c.Name == "Карбомер");
+    }
+
+    [Fact]
+    public void A_component_added_to_the_catalog_is_found_by_name_afterwards()
+    {
+        var store = new InMemoryCatalogStore(InitialCatalog.Components);
+        var model = new CalculationModel(store, Today);
+        model.AddComponent("Карбомер");
+        model.RemoveComponent("Карбомер");
+
+        Assert.Equal(AddComponentResult.Added, model.AddComponent("карбомер"));
+        Assert.Equal(17, store.Load().Count);
     }
 
     [Fact]
@@ -411,6 +430,40 @@ public class CalculationModelTests
 
         Assert.Equal(decimal.Parse(expected, CultureInfo.InvariantCulture), row.WeighedAmount);
         Assert.False(model.Sheet.HasErrors);
+    }
+
+    [Theory]
+    [InlineData("HCl, 5-% раствор", "100", "22,92", "HCl 36 %", "3.18", "19.74")]  // 22.92 × 5 / 36 = 3.1833
+    [InlineData("HCl, 5-% раствор", "100", "1,23", "HCl 36 %", "0.17", "1.06")]    // 0.1708 → 0.17
+    [InlineData("HCl, 5-% раствор", "100", "0,36", "HCl 36 %", "0.05", "0.31")]    // exactly 0.05
+    [InlineData("NaOH, 10-% раствор", "200", "2,5", "NaOH 100 %", "0.50", "4.50")]
+    [InlineData("NaOH, 10-% раствор", "130", "1,27", "NaOH 100 %", "0.17", "1.48")] // 1.651 g → 1.65 g; 0.165 → 0.17
+    public void A_solution_is_broken_down_into_its_starting_substance_and_water_that_add_up_to_its_weighed_amount(
+        string solution, string massText, string shareText, string startingSubstance, string expectedStarting, string expectedWater)
+    {
+        var model = NewModel();
+        model.SetSeriesMass(massText);
+        model.AddComponent(solution);
+        model.SetShare(solution, shareText);
+
+        var row = model.Sheet.Rows.Single();
+
+        Assert.Equal(
+            [(BreakdownPart.StartingSubstance, startingSubstance, decimal.Parse(expectedStarting, CultureInfo.InvariantCulture)),
+             (BreakdownPart.Water, "Вода", decimal.Parse(expectedWater, CultureInfo.InvariantCulture))],
+            row.Breakdown.Select(l => (l.Part, l.Name, l.WeighedAmount)));
+        Assert.Equal(row.WeighedAmount, row.Breakdown.Sum(l => l.WeighedAmount));
+    }
+
+    [Fact]
+    public void Plain_components_and_solutions_without_a_weighed_amount_have_no_breakdown()
+    {
+        var model = NewModel();
+        model.AddComponent("ДМСО");
+        model.AddComponent("HCl, 5-% раствор");
+        model.SetShare("HCl, 5-% раствор", "5");
+
+        Assert.All(model.Sheet.Rows, r => Assert.Empty(r.Breakdown));
     }
 
     [Fact]

@@ -107,7 +107,7 @@ public sealed class MainViewModel : ObservableObject
         }
 
         var result = _model.AddComponent(name);
-        if (result == AddComponentResult.Added)
+        if (result != AddComponentResult.AlreadyInComposition)
         {
             NewComponentText = "";
         }
@@ -115,7 +115,7 @@ public sealed class MainViewModel : ObservableObject
         AddMessage = result switch
         {
             AddComponentResult.AlreadyInComposition => $"«{name}» уже есть в составе.",
-            AddComponentResult.NotInCatalog => $"«{name}» нет в справочнике.",
+            AddComponentResult.AddedToCatalog => $"«{name}» добавлен в справочник.",
             _ => "",
         };
     }

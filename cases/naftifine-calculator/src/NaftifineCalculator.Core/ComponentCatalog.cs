@@ -2,11 +2,11 @@ namespace NaftifineCalculator.Core;
 
 /// <summary>
 /// The Component catalog: the known Components and the operations on them.
-/// Every change goes straight to the <see cref="ICatalogStore"/>.
+/// Every change goes straight to the <see cref="ICatalogStore"/>; when saving fails, the catalog stays as it was.
 /// </summary>
 public sealed class ComponentCatalog(ICatalogStore store)
 {
-    private readonly List<CatalogComponent> _components = [.. store.Load()];
+    private List<CatalogComponent> _components = [.. store.Load()];
 
     public IReadOnlyList<CatalogComponent> Components => _components;
 
@@ -15,6 +15,20 @@ public sealed class ComponentCatalog(ICatalogStore store)
     {
         var key = Normalize(name);
         return _components.FirstOrDefault(c => SameName(c.Name, key));
+    }
+
+    /// <summary>Adds a plain Component (no Solution properties, no Acid ratio) at the end and saves the catalog.</summary>
+    public CatalogComponent Add(string name)
+    {
+        var component = new CatalogComponent(Normalize(name));
+        SaveAs([.. _components, component]);
+        return component;
+    }
+
+    private void SaveAs(List<CatalogComponent> components)
+    {
+        store.Save(components);
+        _components = components;
     }
 
     internal static string Normalize(string name) => name.Trim();
