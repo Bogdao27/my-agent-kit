@@ -82,7 +82,7 @@ A calculator that turns a planned **Composition** (chosen by the user) and a **S
 
 The stack, project layout, offline toolchain and deploy rules are in the case's [AGENTS.md](./AGENTS.md), with rationale in ADR-0003 and ADR-0004. Design points decided in this session that are not covered there:
 
-- Catalog format: `catalog.json` via `System.Text.Json`, with Cyrillic written unescaped so the file stays editable in Notepad. It is the program's only data file; there is no `state.json` (dropped in session 3).
+- Catalog format: `catalog.json` via `System.Text.Json`, with Cyrillic written unescaped so the file stays editable in Notepad. Comments in it are refused as unreadable, because the next save would silently drop them; trailing commas are accepted. It is the program's only data file; there is no `state.json` (dropped in session 3).
 - Shortcut on the desktop only, with no Start menu entry.
 - Single instance: a second launch brings the open window to the front.
 - Toolchain versions: SDK 10.0.404, runtime 10.0.15, `dotnet` on the user PATH. No Visual Studio.
@@ -102,4 +102,15 @@ The user accepts the calculator when this works end to end. The spec must cover 
 
 1. Done in session 3: the spec is `.scratch/naftifine-calculator/spec.md` (in Russian). It covers the whole program as one version, with the calculation model in Core as the single test seam.
 2. Done: the spec is split into four issues in `.scratch/naftifine-calculator/issues/`, a linear chain 01 → 02 → 03 → 04 (composition calculation; catalog file, solutions and acid; Weighing sheet printing; deploy and acceptance).
-3. Implement test-first, starting with issue 01.
+3. Done: issues 01–04 are implemented on the integration branch `spec-naftifine-calculator`. Issue 04 added the deploy script and single instance (a named mutex and event in `SingleInstance.cs`, checked in `App.OnStartup`).
+4. Done: the user ran the real deploy into `C:\Users\b.efremov\НафтифинКалькулятор\`, launched the program from the desktop shortcut and accepted it after walking all six steps of the acceptance scenario on the installed program.
+
+## Deploy
+
+Close the calculator, then from the root of a checkout that has the calculator's code (on `main` once the spec branch is merged) run the command below. The script finds the solution relative to itself, so it can also be run from any folder by its full path.
+
+```
+powershell -ExecutionPolicy Bypass -File cases\naftifine-calculator\deploy.ps1
+```
+
+The script restores offline, builds Release, runs the tests and stops if any fail. It publishes framework-dependent with no RID into a staging folder under `bin\`, waits while the calculator runs from the target folder or any file to be replaced is locked (Enter rechecks, `q` cancels), copies the files into `C:\Users\b.efremov\НафтифинКалькулятор\` and writes the desktop shortcut «Калькулятор навесок». It never writes or deletes `catalog.json`, and it does not remove files left by older versions. `-TargetDir` and `-ShortcutDir` redirect a trial run to a scratch folder. The script must stay UTF-8 with BOM: Windows PowerShell 5.1 reads a BOM-less script as ANSI and garbles the Cyrillic paths.

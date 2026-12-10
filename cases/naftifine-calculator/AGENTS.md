@@ -29,7 +29,7 @@ The lab PC cannot reach nuget.org, and an online restore hangs on timeouts.
 
 ## Deploy and user data
 
-- Target: `C:\Users\b.efremov\НафтифинКалькулятор\`, desktop shortcut «Калькулятор навесок». A deploy script builds, tests and publishes there.
+- Target: `C:\Users\b.efremov\НафтифинКалькулятор\`, desktop shortcut «Калькулятор навесок». The deploy script `deploy.ps1` builds, tests and publishes there (usage in HANDOFF.md). Keep it UTF-8 with BOM so Windows PowerShell 5.1 reads its Cyrillic correctly.
 - `catalog.json` in that folder is user data and the program's only data file. Deploy leaves it as it is, and the program seeds it from built-in defaults when the file is missing. The Composition is not saved between launches.
 - A running calculator locks its files. Ask the user to close it before redeploying.
 - The journal `Гель-нафтифин_журнал.xlsx` on `Y:` is read-only source material. The program has no access to it (ADR-0001).

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AssemblyName>NaftifineCalculator</AssemblyName>
+    <RootNamespace>NaftifineCalculator.App</RootNamespace>
+    <!-- ADR-0004: find the per-user .NET in C:\tools\dotnet relative to the exe, then via DOTNET_ROOT. -->
+    <AppHostDotNetSearch>AppRelative;EnvironmentVariable</AppHostDotNetSearch>
+    <AppHostRelativeDotNet>..\..\..\tools\dotnet</AppHostRelativeDotNet>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\NaftifineCalculator.Core\NaftifineCalculator.Core.csproj" />
+  </ItemGroup>
+
+</Project>
