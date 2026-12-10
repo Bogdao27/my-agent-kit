@@ -110,7 +110,20 @@ public sealed class JsonFileCatalogStoreTests : IDisposable
 
         Assert.Contains(CatalogPath, error.Message);
         Assert.Contains(reason, error.Message);
+        Assert.Contains("Файл не изменён. Исправьте его в Блокноте", error.Message);
         Assert.Equal(content, File.ReadAllText(CatalogPath));
+    }
+
+    [Fact]
+    public void A_missing_file_that_cannot_be_created_gives_a_message_about_creating_it()
+    {
+        var path = Path.Combine(_folder, "missing-folder", "catalog.json");
+
+        var error = Assert.Throws<CatalogFileException>(() => new JsonFileCatalogStore(path).Load());
+
+        Assert.Contains($"Не удалось создать справочник компонентов в файле {path}", error.Message);
+        Assert.Contains("можно записывать", error.Message);
+        Assert.DoesNotContain("Блокнот", error.Message);
     }
 
     [Fact]

@@ -31,7 +31,9 @@ public sealed class JsonFileCatalogStore(string path) : ICatalogStore
     {
         if (!File.Exists(Path))
         {
-            Save(InitialCatalog.Components);
+            Write(InitialCatalog.Components, e => new(
+                $"Не удалось создать справочник компонентов в файле {Path}: {e.Message}\n\n" +
+                "Проверьте, что в папку программы можно записывать, и запустите программу снова.", e));
             return InitialCatalog.Components;
         }
 
@@ -73,7 +75,11 @@ public sealed class JsonFileCatalogStore(string path) : ICatalogStore
         return components;
     }
 
-    public void Save(IReadOnlyList<CatalogComponent> components)
+    public void Save(IReadOnlyList<CatalogComponent> components) =>
+        Write(components, e => new($"Не удалось сохранить справочник компонентов в файл {Path}: {e.Message}", e));
+
+    /// <summary>Writes the catalog; a failed write is reported with the exception <paramref name="failure"/> makes.</summary>
+    private void Write(IReadOnlyList<CatalogComponent> components, Func<Exception, CatalogFileException> failure)
     {
         // Write a temporary file first, so a failed write never leaves a half-written catalog.
         var temporary = Path + ".tmp";
@@ -93,7 +99,7 @@ public sealed class JsonFileCatalogStore(string path) : ICatalogStore
                 // The temporary file is harmless; the save error below is what matters.
             }
 
-            throw new CatalogFileException($"Не удалось сохранить справочник компонентов в файл {Path}: {e.Message}", e);
+            throw failure(e);
         }
     }
 
@@ -167,7 +173,8 @@ public sealed class JsonFileCatalogStore(string path) : ICatalogStore
     }
 
     private CatalogFileException Unreadable(string reason, Exception? inner = null) =>
-        new($"Не удалось прочитать справочник компонентов из файла {Path}: {reason}", inner);
+        new($"Не удалось прочитать справочник компонентов из файла {Path}: {reason}\n\n" +
+            "Файл не изменён. Исправьте его в Блокноте и запустите программу снова.", inner);
 
     private sealed record CatalogFile(IReadOnlyList<CatalogComponent>? Components);
 }

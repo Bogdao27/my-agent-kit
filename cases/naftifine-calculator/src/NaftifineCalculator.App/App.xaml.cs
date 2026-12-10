@@ -36,10 +36,9 @@ public partial class App : Application
         }
         catch (CatalogFileException error)
         {
-            // Never touch an unreadable catalog: the user fixes it in Notepad and starts again.
-            MessageBox.Show(
-                error.Message + "\n\nФайл не изменён. Исправьте его в Блокноте и запустите программу снова.",
-                Title, MessageBoxButton.OK, MessageBoxImage.Error);
+            // The catalog is unreadable (left untouched) or missing and cannot be created;
+            // the message already says what to do before starting again.
+            MessageBox.Show(error.Message, Title, MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
             return;
         }
