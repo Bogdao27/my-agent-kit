@@ -7,9 +7,9 @@ The user speaks Russian. Text has two audiences, and each gets its own language:
 - **Russian, for people:** replies in chat, specs and issues in `.scratch/`, commit messages, pull request titles and bodies, and anything else posted to GitHub (issues, comments, reviews, release notes). When a skill's template has English headings, translate them.
 - **English, for agents:** AGENTS.md and CLAUDE.md, skills, glossaries, ADRs, handoffs, code identifiers and comments, and folder names (`cases/`, not `кейсы/`).
 
-## Pull requests
+## Implementation
 
-Push the branch and open the pull request yourself, without asking. Merging is the user's call: leave the pull request open for them.
+Before implementing a ticket or spec, read `docs/agents/implementation.md`: when to start, branches and commits, review, pull requests, merging.
 
 ## Agent skills
 
