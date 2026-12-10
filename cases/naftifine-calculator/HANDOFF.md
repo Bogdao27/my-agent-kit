@@ -82,7 +82,7 @@ A calculator that turns a planned **Composition** (chosen by the user) and a **S
 
 The stack, project layout, offline toolchain and deploy rules are in the case's [AGENTS.md](./AGENTS.md), with rationale in ADR-0003 and ADR-0004. Design points decided in this session that are not covered there:
 
-- Catalog format: `catalog.json` via `System.Text.Json`, with Cyrillic written unescaped so the file stays editable in Notepad. It is the program's only data file; there is no `state.json` (dropped in session 3).
+- Catalog format: `catalog.json` via `System.Text.Json`, with Cyrillic written unescaped so the file stays editable in Notepad. Comments in it are refused as unreadable, because the next save would silently drop them; trailing commas are accepted. It is the program's only data file; there is no `state.json` (dropped in session 3).
 - Shortcut on the desktop only, with no Start menu entry.
 - Single instance: a second launch brings the open window to the front.
 - Toolchain versions: SDK 10.0.404, runtime 10.0.15, `dotnet` on the user PATH. No Visual Studio.
