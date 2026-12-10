@@ -25,6 +25,23 @@ public sealed class ComponentCatalog(ICatalogStore store)
         return component;
     }
 
+    /// <summary>Puts the Component in place of the one with the same name, or at the end, and saves the catalog.</summary>
+    public void Put(CatalogComponent component)
+    {
+        List<CatalogComponent> changed = [.. _components];
+        var index = changed.FindIndex(c => SameName(c.Name, component.Name));
+        if (index < 0)
+        {
+            changed.Add(component);
+        }
+        else
+        {
+            changed[index] = component;
+        }
+
+        SaveAs(changed);
+    }
+
     private void SaveAs(List<CatalogComponent> components)
     {
         store.Save(components);

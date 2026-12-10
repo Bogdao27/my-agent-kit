@@ -77,6 +77,15 @@ public sealed class JsonFileCatalogStore(string path) : ICatalogStore
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
+            try
+            {
+                File.Delete(temporary);
+            }
+            catch (Exception cleanup) when (cleanup is IOException or UnauthorizedAccessException)
+            {
+                // The temporary file is harmless; the save error below is what matters.
+            }
+
             throw new CatalogFileException($"Не удалось сохранить справочник компонентов в файл {Path}: {e.Message}", e);
         }
     }

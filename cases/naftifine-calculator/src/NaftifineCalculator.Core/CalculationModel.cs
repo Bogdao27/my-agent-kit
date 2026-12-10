@@ -13,10 +13,13 @@ public sealed class CalculationModel : INotifyPropertyChanged
     /// <summary>How the water part of a Solution component's breakdown is named.</summary>
     public const string WaterName = "Вода";
 
-
     private readonly ComponentCatalog _catalog;
     private readonly List<CompositionEntry> _composition = [];
     private CompositionEntry? _balance;
+
+    // «задать долю вручную»: the acid is weighed by its own Share until the Composition is cleared,
+    // the acid or the chitosan is removed, or an Acid ratio is set.
+    private bool _acidShareManual;
     private DateOnly _date;
     private string _seriesNumber = "";
     private string _seriesMassText = "";
@@ -101,6 +104,11 @@ public sealed class CalculationModel : INotifyPropertyChanged
             _balance = null;
         }
 
+        if (IsChitosanOrAcid(entry))
+        {
+            _acidShareManual = false;
+        }
+
         Recalculate();
     }
 
@@ -114,6 +122,7 @@ public sealed class CalculationModel : INotifyPropertyChanged
     {
         _composition.Clear();
         _balance = null;
+        _acidShareManual = false;
         Recalculate();
     }
 
@@ -135,6 +144,39 @@ public sealed class CalculationModel : INotifyPropertyChanged
     public void ClearBalance()
     {
         _balance = null;
+        Recalculate();
+    }
+
+    /// <summary>Grams of «HCl, 5-% раствор» per 1 g of «Хитозан», from the catalog; null when none is set.</summary>
+    public decimal? AcidRatio => _catalog.Find(InitialCatalog.Chitosan)?.AcidRatio;
+
+    /// <summary>
+    /// Sets the Acid ratio the user typed and saves it to the catalog at once.
+    /// Returns false, changing nothing, when the text is not a number greater than zero.
+    /// </summary>
+    /// <exception cref="CatalogFileException">The ratio could not be saved; nothing changed.</exception>
+    public bool SetAcidRatio(string text)
+    {
+        if (!NumberInput.TryParse(text, out var ratio) || ratio is not > 0)
+        {
+            return false;
+        }
+
+        var chitosan = _catalog.Find(InitialCatalog.Chitosan) ?? new CatalogComponent(InitialCatalog.Chitosan);
+        _catalog.Put(chitosan with { AcidRatio = ratio });
+        _acidShareManual = false;
+        Recalculate();
+        return true;
+    }
+
+    /// <summary>
+    /// «задать долю вручную»: weighs «HCl, 5-% раствор» by its own Share instead of by chitosan, without
+    /// an Acid ratio. Lasts until the Composition is cleared, the acid or the chitosan is removed,
+    /// or an Acid ratio is set.
+    /// </summary>
+    public void SetAcidShareManually()
+    {
+        _acidShareManual = true;
         Recalculate();
     }
 
@@ -204,10 +246,17 @@ public sealed class CalculationModel : INotifyPropertyChanged
         if (acidByChitosan is not null)
         {
             // The acid follows the chitosan's rounded Weighed amount; its Share is derived from its own amount.
-            var ratio = _catalog.Find(InitialCatalog.Chitosan)?.AcidRatio;
+            var ratio = AcidRatio;
             decimal? acidAmount = amounts[chitosan!] is { } chitosanAmount && ratio is { } r
                 ? Rounding.ToHundredthGram(chitosanAmount * r)
                 : null;
+            if (ratio is null)
+            {
+                issues.Add(new(IssueSeverity.Error, IssueKind.AcidRatioRequired,
+                    $"Для «{InitialCatalog.Chitosan}» не задано соотношение кислоты: задайте его " +
+                    $"или долю «{acidByChitosan.Name}» вручную.", acidByChitosan.Name));
+            }
+
             amounts[acidByChitosan] = acidAmount;
             shares[acidByChitosan] = acidAmount is { } a && mass is { } m ? a / m * 100m : null;
         }
@@ -252,15 +301,20 @@ public sealed class CalculationModel : INotifyPropertyChanged
     /// The acid rule applies when the Composition holds both «Хитозан» and «HCl, 5-% раствор»
     /// («Хитозана гидрохлорид» does not count). Returns the chitosan and the acid entries when it does.
     /// The Balance mark takes precedence: with it on either of them, the rule would be circular and is off.
+    /// A manual acid Share («задать долю вручную») also turns it off.
     /// </summary>
     private (CompositionEntry? Chitosan, CompositionEntry? Acid) AcidByChitosan()
     {
         var chitosan = FindEntry(InitialCatalog.Chitosan);
         var acid = FindEntry(InitialCatalog.HydrochloricAcid5);
-        return chitosan is null || acid is null || _balance == chitosan || _balance == acid
+        return chitosan is null || acid is null || _balance == chitosan || _balance == acid || _acidShareManual
             ? (null, null)
             : (chitosan, acid);
     }
+
+    private static bool IsChitosanOrAcid(CompositionEntry entry) =>
+        ComponentCatalog.SameName(entry.Name, InitialCatalog.Chitosan)
+        || ComponentCatalog.SameName(entry.Name, InitialCatalog.HydrochloricAcid5);
 
     /// <summary>Starting substance = round(amount × solution % / starting substance %); water takes the rest.</summary>
     private static IReadOnlyList<BreakdownLine> Breakdown(CatalogComponent component, decimal? amount)

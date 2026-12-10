@@ -52,6 +52,41 @@ public sealed class JsonFileCatalogStoreTests : IDisposable
         Assert.DoesNotContain("\\u", text);
     }
 
+    [Fact]
+    public void A_new_component_and_a_changed_acid_ratio_survive_a_restart()
+    {
+        var model = new CalculationModel(new JsonFileCatalogStore(CatalogPath), new DateOnly(2026, 12, 10));
+        model.AddComponent("Карбомер");
+        model.SetAcidRatio("6,1");
+
+        var restarted = new CalculationModel(new JsonFileCatalogStore(CatalogPath), new DateOnly(2026, 12, 11));
+
+        Assert.Equal("Карбомер", restarted.Catalog[^1].Name);
+        Assert.Equal(17, restarted.Catalog.Count);
+        Assert.Equal(6.1m, restarted.AcidRatio);
+        Assert.Empty(restarted.Sheet.Rows);
+    }
+
+    [Fact]
+    public void When_the_catalog_cannot_be_saved_the_new_component_is_not_added()
+    {
+        var model = new CalculationModel(new JsonFileCatalogStore(CatalogPath), new DateOnly(2026, 12, 10));
+        File.SetAttributes(CatalogPath, FileAttributes.ReadOnly);
+        try
+        {
+            var error = Assert.Throws<CatalogFileException>(() => model.AddComponent("Карбомер"));
+
+            Assert.Contains(CatalogPath, error.Message);
+            Assert.Empty(model.Sheet.Rows);
+            Assert.DoesNotContain(model.Catalog, c => c.Name == "Карбомер");
+            Assert.Equal(["catalog.json"], Directory.GetFiles(_folder).Select(Path.GetFileName));
+        }
+        finally
+        {
+            File.SetAttributes(CatalogPath, FileAttributes.Normal);
+        }
+    }
+
     [Theory]
     [InlineData("{ \"components\": [ { \"name\": \"ДМСО\" ", "строка 1")]
     [InlineData("не JSON", "строка 1")]

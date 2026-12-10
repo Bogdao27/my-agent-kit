@@ -507,6 +507,132 @@ public class CalculationModelTests
         Assert.Equal(130.00m, sheet.Total);
     }
 
+    private static InMemoryCatalogStore StoreWithoutAcidRatio() =>
+        new(InitialCatalog.Components.Select(c => c.Name == "Хитозан" ? c with { AcidRatio = null } : c));
+
+    private static CalculationModel ChitosanAndAcidModel(ICatalogStore store)
+    {
+        var model = new CalculationModel(store, Today);
+        model.SetSeriesMass("100");
+        model.AddComponent("Хитозан");
+        model.AddComponent("HCl, 5-% раствор");
+        model.AddComponent("Вода очищенная");
+        model.SetShare("Хитозан", "4");
+        return model;
+    }
+
+    [Fact]
+    public void Without_an_acid_ratio_the_sheet_requires_one_and_the_acid_has_no_weighed_amount()
+    {
+        var model = ChitosanAndAcidModel(StoreWithoutAcidRatio());
+
+        var sheet = model.Sheet;
+        var acid = sheet.Rows[1];
+
+        Assert.True(sheet.AcidRatioRequired);
+        Assert.True(sheet.HasErrors);
+        var issue = Assert.Single(sheet.Issues);
+        Assert.Equal((IssueSeverity.Error, IssueKind.AcidRatioRequired, "HCl, 5-% раствор"), (issue.Severity, issue.Kind, issue.ComponentName));
+        Assert.Equal((ComputedShareReason.ByChitosan, null, null), (acid.ShareReason!.Value, acid.Share, acid.WeighedAmount));
+        Assert.Null(model.AcidRatio);
+    }
+
+    [Fact]
+    public void A_ratio_entered_when_required_is_saved_to_the_catalog_and_the_acid_is_weighed_at_once()
+    {
+        var store = StoreWithoutAcidRatio();
+        var model = ChitosanAndAcidModel(store);
+
+        Assert.True(model.SetAcidRatio(" 5,73 "));
+
+        Assert.False(model.Sheet.AcidRatioRequired);
+        Assert.Empty(model.Sheet.Issues);
+        Assert.Equal([4.00m, 22.92m, 73.08m], model.Sheet.Rows.Select(r => r.WeighedAmount));
+        Assert.Equal(5.73m, model.AcidRatio);
+        Assert.Equal(5.73m, store.Load().Single(c => c.Name == "Хитозан").AcidRatio);
+        Assert.Equal(16, store.Load().Count);
+    }
+
+    [Fact]
+    public void Changing_the_ratio_saves_it_and_recalculates_the_acid()
+    {
+        var store = new InMemoryCatalogStore(InitialCatalog.Components);
+        var model = ChitosanAndAcidModel(store);
+
+        Assert.True(model.SetAcidRatio("6"));
+
+        Assert.Equal(24.00m, model.Sheet.Rows[1].WeighedAmount);
+        Assert.Equal(6m, new CalculationModel(store, Today).AcidRatio);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("пять")]
+    public void A_ratio_that_is_not_a_positive_number_is_refused_and_nothing_changes(string text)
+    {
+        var store = new InMemoryCatalogStore(InitialCatalog.Components);
+        var model = ChitosanAndAcidModel(store);
+
+        Assert.False(model.SetAcidRatio(text));
+
+        Assert.Equal(22.92m, model.Sheet.Rows[1].WeighedAmount);
+        Assert.Equal(5.73m, store.Load().Single(c => c.Name == "Хитозан").AcidRatio);
+    }
+
+    [Fact]
+    public void A_manual_acid_share_weighs_the_acid_like_any_component_and_lasts_through_further_edits()
+    {
+        var store = StoreWithoutAcidRatio();
+        var model = ChitosanAndAcidModel(store);
+        model.SetShare("HCl, 5-% раствор", "20");
+
+        model.SetAcidShareManually();
+        model.SetSeriesMass("200");
+
+        var acid = model.Sheet.Rows[1];
+        Assert.Equal(((ComputedShareReason?)null, 20m, 40.00m), (acid.ShareReason, acid.Share, acid.WeighedAmount));
+        Assert.False(model.Sheet.AcidRatioRequired);
+        Assert.Empty(model.Sheet.Issues);
+        Assert.Equal([8.00m, 40.00m, 152.00m], model.Sheet.Rows.Select(r => r.WeighedAmount));
+        Assert.Null(store.Load().Single(c => c.Name == "Хитозан").AcidRatio);
+    }
+
+    public static TheoryData<Action<CalculationModel>> WaysToEndTheCalculationOfTheAcid => new()
+    {
+        m => m.ClearComposition(),
+        m => m.RemoveComponent("HCl, 5-% раствор"),
+        m => m.RemoveComponent("Хитозан"),
+    };
+
+    [Theory]
+    [MemberData(nameof(WaysToEndTheCalculationOfTheAcid))]
+    public void A_manual_acid_share_ends_when_the_composition_is_cleared_or_the_acid_or_chitosan_is_removed(
+        Action<CalculationModel> end)
+    {
+        var model = ChitosanAndAcidModel(StoreWithoutAcidRatio());
+        model.SetAcidShareManually();
+
+        end(model);
+        model.AddComponent("Хитозан");
+        model.AddComponent("HCl, 5-% раствор");
+
+        Assert.True(model.Sheet.AcidRatioRequired);
+        Assert.Equal(ComputedShareReason.ByChitosan, model.Sheet.Rows.Single(r => r.ComponentName == "HCl, 5-% раствор").ShareReason);
+    }
+
+    [Fact]
+    public void Setting_a_ratio_after_a_manual_acid_share_weighs_the_acid_by_chitosan_again()
+    {
+        var model = ChitosanAndAcidModel(StoreWithoutAcidRatio());
+        model.SetAcidShareManually();
+
+        model.SetAcidRatio("5,73");
+
+        Assert.Equal((ComputedShareReason.ByChitosan, 22.92m), (model.Sheet.Rows[1].ShareReason!.Value, model.Sheet.Rows[1].WeighedAmount!.Value));
+    }
+
     [Fact]
     public void Chitosan_hydrochloride_does_not_bring_in_the_acid_rule()
     {
