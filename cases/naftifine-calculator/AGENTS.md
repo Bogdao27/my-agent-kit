@@ -30,6 +30,6 @@ The lab PC cannot reach nuget.org, and an online restore hangs on timeouts.
 ## Deploy and user data
 
 - Target: `C:\Users\b.efremov\НафтифинКалькулятор\`, desktop shortcut «Калькулятор навесок». A deploy script builds, tests and publishes there.
-- `catalog.json` and `state.json` in that folder are user data. Deploy leaves them as they are, and the program seeds the catalog from built-in defaults when the file is missing.
+- `catalog.json` in that folder is user data and the program's only data file. Deploy leaves it as it is, and the program seeds it from built-in defaults when the file is missing. The Composition is not saved between launches.
 - A running calculator locks its files. Ask the user to close it before redeploying.
 - The journal `Гель-нафтифин_журнал.xlsx` on `Y:` is read-only source material. The program has no access to it (ADR-0001).
