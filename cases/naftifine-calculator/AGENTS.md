@@ -33,3 +33,16 @@ The lab PC cannot reach nuget.org, and an online restore hangs on timeouts.
 - `catalog.json` in that folder is user data and the program's only data file. Deploy leaves it as it is, and the program seeds it from built-in defaults when the file is missing. The Composition is not saved between launches.
 - A running calculator locks its files. Ask the user to close it before redeploying.
 - The journal `Гель-нафтифин_журнал.xlsx` on `Y:` is read-only source material. The program has no access to it (ADR-0001).
+
+## Verification
+
+Verify every change before calling it done, with the step for each layer it touches. The user's installed copy in the target folder and the desktop shortcut stay out of reach: you verify on build output and scratch folders, and the user runs the real deploy.
+
+1. **Tests** (any change). From this folder, restore offline (above), then `dotnet test --no-restore`. Done when every test passes and the build reports 0 warnings.
+2. **Window** (any App change, and Core changes that alter what the window shows). Run `src\NaftifineCalculator.App\bin\Debug\net10.0-windows\NaftifineCalculator.exe`; it seeds its own `catalog.json` next to itself. Ask the user to close their installed calculator first: single instance uses fixed names (`SingleInstance.cs`), so a dev build started beside it only brings the installed window forward and exits. Drive the window through UI Automation from Windows PowerShell (`UIAutomationClient`); controls are found by their Russian names, and the Series mass box has the AutomationId `SeriesMassBox`. Done when the reference series gives the expected weighed amounts:
+   - Series 301226, Series mass 100 g, `Хитозан` 4 %, `HCl, 5-% раствор`, `Вода очищенная`.
+   - Хитозан 4,00 g; acid 22,92 g «по хитозану», broken down into 3,18 g HCl 36 % and 19,74 g water; water 73,08 g «до 100 %»; «Итого» 100,00.
+3. **Weighing sheet** (printing changes). Print the series above and inspect the PDF. The default printer is the physical FS-1030MFP, so select «Microsoft Print to PDF» and confirm it is selected before pressing «Печать»; save the PDF to your scratch folder. Done when the PDF shows the header (Series number, date, Series mass), the table «№ · Компонент · Доля, % · Навеска, г» in order of addition, the breakdown lines, the «до 100 %» / «по хитозану» labels and «Итого», and the «Печать…» button is disabled while the sheet has an error.
+4. **Deploy** (changes to `deploy.ps1`, single instance or publish settings). Run the script under Windows PowerShell 5.1 with `-TargetDir` and `-ShortcutDir` pointing into a scratch folder with Cyrillic in its path. Done when the shortcut starts the program, a second launch brings the first window forward with one process left, and a hand-edited `catalog.json` in the trial target survives a redeploy byte for byte.
+
+Close every calculator process you started and delete the scratch output when you finish.
