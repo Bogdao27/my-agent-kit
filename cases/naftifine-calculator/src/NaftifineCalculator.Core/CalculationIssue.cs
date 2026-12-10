@@ -22,6 +22,9 @@ public enum IssueKind
 
     /// <summary>There is no Balance component and the Shares do not add up to 100 %.</summary>
     SharesNotHundred,
+
+    /// <summary>The acid follows the chitosan, but «Хитозан» has no Acid ratio and no manual acid Share was chosen.</summary>
+    AcidRatioRequired,
 }
 
 /// <summary>A warning or error about the current calculation, with a message for the user in Russian.</summary>

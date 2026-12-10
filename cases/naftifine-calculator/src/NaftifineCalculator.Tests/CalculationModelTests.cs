@@ -467,6 +467,153 @@ public class CalculationModelTests
     }
 
     [Fact]
+    public void Series_301226_chitosan_4_g_takes_22_92_g_of_acid_made_of_3_18_g_hcl_36_and_19_74_g_water()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("100");
+        model.AddComponent("Хитозан");
+        model.AddComponent("HCl, 5-% раствор");
+        model.AddComponent("Вода очищенная");
+        model.SetShare("Хитозан", "4");
+
+        var sheet = model.Sheet;
+        var acid = sheet.Rows[1];
+
+        Assert.Equal((ComputedShareReason.ByChitosan, 22.92m, 22.92m), (acid.ShareReason!.Value, acid.Share!.Value, acid.WeighedAmount!.Value));
+        Assert.Equal([3.18m, 19.74m], acid.Breakdown.Select(l => l.WeighedAmount));
+        Assert.Equal((73.08m, 73.08m), (sheet.Rows[2].Share!.Value, sheet.Rows[2].WeighedAmount!.Value));
+        Assert.Equal(100.00m, sheet.Total);
+        Assert.Empty(sheet.Issues);
+        Assert.False(sheet.AcidRatioRequired);
+    }
+
+    [Fact]
+    public void Acid_by_chitosan_follows_the_rounded_chitosan_amount_and_its_share_is_shown_from_its_amount()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("130");
+        model.AddComponent("HCl, 5-% раствор");
+        model.AddComponent("Хитозан");
+        model.AddComponent("Вода очищенная");
+        model.SetShare("Хитозан", "2,5");   // 3.25 g
+        model.SetShare("HCl, 5-% раствор", "1"); // ignored: the acid follows the chitosan
+
+        var sheet = model.Sheet;
+
+        // 3.25 × 5.73 = 18.6225 → 18.62 g; its Share is 18.62 / 130 × 100.
+        Assert.Equal([18.62m, 3.25m, 108.13m], sheet.Rows.Select(r => r.WeighedAmount));
+        Assert.Equal(18.62m / 130m * 100m, sheet.Rows[0].Share);
+        Assert.Equal(100m - 2.5m - 18.62m / 130m * 100m, sheet.Rows[2].Share);
+        Assert.Equal(130.00m, sheet.Total);
+    }
+
+    [Fact]
+    public void Chitosan_hydrochloride_does_not_bring_in_the_acid_rule()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("100");
+        model.AddComponent("Хитозана гидрохлорид");
+        model.AddComponent("HCl, 5-% раствор");
+        model.AddComponent("Вода очищенная");
+        model.SetShare("Хитозана гидрохлорид", "4");
+        model.SetShare("HCl, 5-% раствор", "2");
+
+        var acid = model.Sheet.Rows[1];
+
+        Assert.Equal((null, 2m, 2.00m), (acid.ShareReason, acid.Share, acid.WeighedAmount));
+    }
+
+    [Fact]
+    public void Chitosan_without_acid_adds_nothing_and_warns_of_nothing()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("100");
+        model.AddComponent("Хитозан");
+        model.AddComponent("Вода очищенная");
+        model.SetShare("Хитозан", "4");
+
+        Assert.Equal([4.00m, 96.00m], model.Sheet.Rows.Select(r => r.WeighedAmount));
+        Assert.Empty(model.Sheet.Issues);
+    }
+
+    [Fact]
+    public void Acid_without_chitosan_is_weighed_by_its_share()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("200");
+        model.AddComponent("HCl, 5-% раствор");
+        model.SetShare("HCl, 5-% раствор", "1,5");
+
+        var acid = model.Sheet.Rows.Single();
+
+        Assert.Equal((null, 3.00m), (acid.ShareReason, acid.WeighedAmount));
+    }
+
+    [Fact]
+    public void Removing_the_chitosan_returns_the_acid_to_its_own_share()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("100");
+        model.AddComponent("Хитозан");
+        model.AddComponent("HCl, 5-% раствор");
+        model.SetShare("Хитозан", "4");
+        model.SetShare("HCl, 5-% раствор", "10");
+
+        model.RemoveComponent("Хитозан");
+
+        Assert.Equal((null, 10.00m), (model.Sheet.Rows.Single().ShareReason, model.Sheet.Rows.Single().WeighedAmount));
+    }
+
+    [Fact]
+    public void The_balance_mark_on_the_acid_takes_precedence_over_the_acid_rule()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("100");
+        model.AddComponent("Хитозан");
+        model.AddComponent("HCl, 5-% раствор");
+        model.SetShare("Хитозан", "4");
+
+        model.SetBalance("HCl, 5-% раствор");
+
+        var acid = model.Sheet.Rows[1];
+        Assert.Equal((ComputedShareReason.Balance, 96m, 96.00m), (acid.ShareReason!.Value, acid.Share!.Value, acid.WeighedAmount!.Value));
+        Assert.Empty(model.Sheet.Issues);
+    }
+
+    [Fact]
+    public void The_balance_mark_on_the_chitosan_turns_the_acid_rule_off_and_the_acid_is_weighed_by_its_share()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("100");
+        model.AddComponent("Хитозан");
+        model.AddComponent("HCl, 5-% раствор");
+        model.SetShare("HCl, 5-% раствор", "20");
+
+        model.SetBalance("Хитозан");
+
+        Assert.Equal(
+            [(ComputedShareReason.Balance, 80.00m), ((ComputedShareReason?)null, 20.00m)],
+            model.Sheet.Rows.Select(r => (r.ShareReason, r.WeighedAmount!.Value)));
+    }
+
+    [Fact]
+    public void Without_a_balance_component_the_acid_share_counts_towards_100_percent_to_the_precision_shown()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("130");
+        model.AddComponent("Хитозан");
+        model.AddComponent("HCl, 5-% раствор");
+        model.AddComponent("ДМСО");
+        model.SetShare("Хитозан", "2,5");  // 3.25 g → acid 18.62 g = 14.3230769… %
+        model.SetShare("ДМСО", "83,1769");
+
+        Assert.Empty(model.Sheet.Issues);
+
+        model.SetShare("ДМСО", "83");
+        Assert.Equal(IssueKind.SharesNotHundred, Assert.Single(model.Sheet.Issues).Kind);
+    }
+
+    [Fact]
     public void An_empty_share_counts_as_zero_and_total_sums_the_weighed_amounts()
     {
         var model = NewModel();

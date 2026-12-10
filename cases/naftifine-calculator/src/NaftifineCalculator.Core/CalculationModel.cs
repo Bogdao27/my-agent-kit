@@ -179,11 +179,13 @@ public sealed class CalculationModel : INotifyPropertyChanged
             issues.Add(new(IssueSeverity.Error, IssueKind.InvalidSeriesMass, "Введите массу серии больше нуля."));
         }
 
+        var (chitosan, acidByChitosan) = AcidByChitosan();
+
         // Pass 1: Components with an entered Share. An unreadable Share counts as 0 in the sums
         // but has no Share or Weighed amount of its own.
         var shares = new Dictionary<CompositionEntry, decimal?>();
         var amounts = new Dictionary<CompositionEntry, decimal?>();
-        foreach (var entry in _composition.Where(e => e != _balance))
+        foreach (var entry in _composition.Where(e => e != _balance && e != acidByChitosan))
         {
             if (!NumberInput.TryParse(entry.ShareText, out var parsedShare) || parsedShare < 0)
             {
@@ -197,6 +199,17 @@ public sealed class CalculationModel : INotifyPropertyChanged
             var share = parsedShare ?? 0m;
             shares[entry] = share;
             amounts[entry] = mass is { } m ? Rounding.ToHundredthGram(m * share / 100m) : null;
+        }
+
+        if (acidByChitosan is not null)
+        {
+            // The acid follows the chitosan's rounded Weighed amount; its Share is derived from its own amount.
+            var ratio = _catalog.Find(InitialCatalog.Chitosan)?.AcidRatio;
+            decimal? acidAmount = amounts[chitosan!] is { } chitosanAmount && ratio is { } r
+                ? Rounding.ToHundredthGram(chitosanAmount * r)
+                : null;
+            amounts[acidByChitosan] = acidAmount;
+            shares[acidByChitosan] = acidAmount is { } a && mass is { } m ? a / m * 100m : null;
         }
 
         var enteredShareSum = shares.Values.Sum() ?? 0m;
@@ -213,8 +226,10 @@ public sealed class CalculationModel : INotifyPropertyChanged
                     $"Доли остальных компонентов больше 100 %: на «{_balance.Name}» ничего не остаётся.", _balance.Name));
             }
         }
-        else if (_composition.Count > 0 && enteredShareSum != 100m)
+        else if (_composition.Count > 0 && Format.RoundPercent(enteredShareSum) != 100m)
         {
+            // Compared at the precision Shares are shown with: an acid Share derived from its Weighed amount
+            // is often a recurring fraction that typed Shares can never match exactly.
             issues.Add(new(IssueSeverity.Warning, IssueKind.SharesNotHundred,
                 $"Сумма долей {Format.Percent(enteredShareSum)} %, а не 100 %, и компонента «до 100 %» нет."));
         }
@@ -224,11 +239,27 @@ public sealed class CalculationModel : INotifyPropertyChanged
             entry.Name,
             shares[entry],
             amounts[entry],
-            entry == _balance ? ComputedShareReason.Balance : null,
+            entry == _balance ? ComputedShareReason.Balance
+                : entry == acidByChitosan ? ComputedShareReason.ByChitosan
+                : null,
             Breakdown(entry.Component, amounts[entry]))).ToList();
 
         decimal? total = mass is null ? null : rows.Sum(r => r.WeighedAmount);
         return new WeighingSheet(_seriesNumber, _date, mass, rows, total, issues);
+    }
+
+    /// <summary>
+    /// The acid rule applies when the Composition holds both «Хитозан» and «HCl, 5-% раствор»
+    /// («Хитозана гидрохлорид» does not count). Returns the chitosan and the acid entries when it does.
+    /// The Balance mark takes precedence: with it on either of them, the rule would be circular and is off.
+    /// </summary>
+    private (CompositionEntry? Chitosan, CompositionEntry? Acid) AcidByChitosan()
+    {
+        var chitosan = FindEntry(InitialCatalog.Chitosan);
+        var acid = FindEntry(InitialCatalog.HydrochloricAcid5);
+        return chitosan is null || acid is null || _balance == chitosan || _balance == acid
+            ? (null, null)
+            : (chitosan, acid);
     }
 
     /// <summary>Starting substance = round(amount × solution % / starting substance %); water takes the rest.</summary>

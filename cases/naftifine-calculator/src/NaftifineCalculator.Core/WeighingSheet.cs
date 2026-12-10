@@ -11,6 +11,13 @@ public sealed record WeighingSheet(
     IReadOnlyList<CalculationIssue> Issues)
 {
     public bool HasErrors => Issues.Any(i => i.Severity == IssueSeverity.Error);
+
+    /// <summary>
+    /// The acid follows the chitosan but «Хитозан» has no Acid ratio: the window asks for one
+    /// (<see cref="CalculationModel.SetAcidRatio"/>) or for a manual acid Share
+    /// (<see cref="CalculationModel.SetAcidShareManually"/>).
+    /// </summary>
+    public bool AcidRatioRequired => Issues.Any(i => i.Kind == IssueKind.AcidRatioRequired);
 }
 
 /// <summary>One Component of the Composition, in order of addition.</summary>
@@ -50,4 +57,7 @@ public enum ComputedShareReason
 {
     /// <summary>The Balance component: 100 % minus the other Shares («до 100 %»).</summary>
     Balance,
+
+    /// <summary>«HCl, 5-% раствор» next to «Хитозан»: its Weighed amount follows the chitosan's and the Acid ratio («по хитозану»).</summary>
+    ByChitosan,
 }
