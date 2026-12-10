@@ -1,0 +1,130 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace NaftifineCalculator.Core;
+
+/// <summary>
+/// Keeps the Component catalog in <c>catalog.json</c>, written with <c>System.Text.Json</c>
+/// and Cyrillic left unescaped so the file stays editable in Notepad.
+/// A missing file is created from <see cref="InitialCatalog"/>; a file that cannot be read
+/// is reported with <see cref="CatalogFileException"/> and never overwritten.
+/// </summary>
+public sealed class JsonFileCatalogStore(string path) : ICatalogStore
+{
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        // The user may edit the file by hand.
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true,
+    };
+
+    public string Path { get; } = path;
+
+    public IReadOnlyList<CatalogComponent> Load()
+    {
+        if (!File.Exists(Path))
+        {
+            Save(InitialCatalog.Components);
+            return InitialCatalog.Components;
+        }
+
+        string text;
+        try
+        {
+            text = File.ReadAllText(Path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw Unreadable($"файл не открывается: {e.Message}", e);
+        }
+
+        CatalogFile? file;
+        try
+        {
+            file = JsonSerializer.Deserialize<CatalogFile>(text, Options);
+        }
+        catch (JsonException e)
+        {
+            var where = e.LineNumber is { } line
+                ? $"строка {line + 1}, позиция {(e.BytePositionInLine ?? 0) + 1}"
+                : "строка 1";
+            throw Unreadable($"ошибка в записи JSON ({where}).", e);
+        }
+
+        if (file?.Components is not { } components)
+        {
+            throw Unreadable("в файле нет списка компонентов («components»).");
+        }
+
+        Validate(components);
+        return components;
+    }
+
+    public void Save(IReadOnlyList<CatalogComponent> components)
+    {
+        // Write a temporary file first, so a failed write never leaves a half-written catalog.
+        var temporary = Path + ".tmp";
+        try
+        {
+            File.WriteAllText(temporary, JsonSerializer.Serialize(new CatalogFile(components), Options));
+            File.Move(temporary, Path, overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new CatalogFileException($"Не удалось сохранить справочник компонентов в файл {Path}: {e.Message}", e);
+        }
+    }
+
+    private void Validate(IReadOnlyList<CatalogComponent?> components)
+    {
+        var seen = new List<string>();
+        for (var i = 0; i < components.Count; i++)
+        {
+            var component = components[i];
+            if (component is null || string.IsNullOrWhiteSpace(component.Name))
+            {
+                throw Unreadable($"компонент № {i + 1} без названия.");
+            }
+
+            var name = component.Name;
+            if (seen.Any(other => ComponentCatalog.SameName(other, name)))
+            {
+                throw Unreadable($"компонент «{name}» записан дважды.");
+            }
+
+            seen.Add(name);
+
+            if (component.AcidRatio is <= 0)
+            {
+                throw Unreadable($"«{name}»: соотношение кислоты должно быть больше нуля.");
+            }
+
+            if (component.Solution is { } solution)
+            {
+                if (string.IsNullOrWhiteSpace(solution.StartingSubstanceName))
+                {
+                    throw Unreadable($"«{name}»: не указано исходное вещество раствора.");
+                }
+
+                if (solution.Concentration <= 0
+                    || solution.StartingSubstanceConcentration < solution.Concentration
+                    || solution.StartingSubstanceConcentration > 100)
+                {
+                    throw Unreadable($"«{name}»: концентрации раствора и исходного вещества должны быть больше нуля, " +
+                                     "концентрация исходного вещества — не меньше концентрации раствора и не больше 100 %.");
+                }
+            }
+        }
+    }
+
+    private CatalogFileException Unreadable(string reason, Exception? inner = null) =>
+        new($"Не удалось прочитать справочник компонентов из файла {Path}: {reason}", inner);
+
+    private sealed record CatalogFile(IReadOnlyList<CatalogComponent>? Components);
+}
