@@ -226,7 +226,7 @@ public sealed class CalculationModel : INotifyPropertyChanged
         // Pass 1: Components with an entered Share. An unreadable Share counts as 0 in the sums
         // but has no Share or Weighed amount of its own.
         var shares = new Dictionary<CompositionEntry, decimal?>();
-        var amounts = new Dictionary<CompositionEntry, decimal?>();
+        var weighedAmounts = new Dictionary<CompositionEntry, decimal?>();
         foreach (var entry in _composition.Where(e => e != _balance && e != acidByChitosan))
         {
             if (!NumberInput.TryParse(entry.ShareText, out var parsedShare) || parsedShare < 0)
@@ -234,21 +234,21 @@ public sealed class CalculationModel : INotifyPropertyChanged
                 issues.Add(new(IssueSeverity.Error, IssueKind.InvalidShare,
                     $"Доля «{entry.Name}» должна быть неотрицательным числом.", entry.Name));
                 shares[entry] = null;
-                amounts[entry] = null;
+                weighedAmounts[entry] = null;
                 continue;
             }
 
             var share = parsedShare ?? 0m;
             shares[entry] = share;
-            amounts[entry] = mass is { } m ? Rounding.ToHundredthGram(m * share / 100m) : null;
+            weighedAmounts[entry] = mass is { } m ? Rounding.ToHundredthGram(m * share / 100m) : null;
         }
 
         if (acidByChitosan is not null)
         {
-            // The acid follows the chitosan's rounded Weighed amount; its Share is derived from its own amount.
+            // The acid follows the chitosan's rounded Weighed amount; its Share is derived from its own Weighed amount.
             var ratio = AcidRatio;
-            decimal? acidAmount = amounts[chitosan!] is { } chitosanAmount && ratio is { } r
-                ? Rounding.ToHundredthGram(chitosanAmount * r)
+            decimal? acidWeighedAmount = weighedAmounts[chitosan!] is { } chitosanWeighedAmount && ratio is { } r
+                ? Rounding.ToHundredthGram(chitosanWeighedAmount * r)
                 : null;
             if (ratio is null)
             {
@@ -257,8 +257,8 @@ public sealed class CalculationModel : INotifyPropertyChanged
                     $"или долю «{acidByChitosan.Name}» вручную.", acidByChitosan.Name));
             }
 
-            amounts[acidByChitosan] = acidAmount;
-            shares[acidByChitosan] = acidAmount is { } a && mass is { } m ? a / m * 100m : null;
+            weighedAmounts[acidByChitosan] = acidWeighedAmount;
+            shares[acidByChitosan] = acidWeighedAmount is { } a && mass is { } m ? a / m * 100m : null;
         }
 
         var enteredShareSum = shares.Values.Sum() ?? 0m;
@@ -266,15 +266,15 @@ public sealed class CalculationModel : INotifyPropertyChanged
         {
             // Pass 2: the Balance component takes what remains, which also absorbs the rounding remainder.
             var balanceShare = 100m - enteredShareSum;
-            decimal? balanceAmount = mass is { } m ? m - (amounts.Values.Sum() ?? 0m) : null;
+            decimal? balanceWeighedAmount = mass is { } m ? m - (weighedAmounts.Values.Sum() ?? 0m) : null;
             shares[_balance] = balanceShare;
-            amounts[_balance] = balanceAmount;
+            weighedAmounts[_balance] = balanceWeighedAmount;
             if (balanceShare < 0)
             {
                 issues.Add(new(IssueSeverity.Error, IssueKind.NegativeBalance,
                     $"Доли остальных компонентов больше 100 %: на «{_balance.Name}» ничего не остаётся.", _balance.Name));
             }
-            else if (balanceAmount < 0)
+            else if (balanceWeighedAmount < 0)
             {
                 // The Shares fit in 100 %, but each other Weighed amount is rounded to 0.01 g and together they exceed the Series mass.
                 issues.Add(new(IssueSeverity.Error, IssueKind.NegativeBalance,
@@ -283,23 +283,23 @@ public sealed class CalculationModel : INotifyPropertyChanged
                     _balance.Name));
             }
         }
-        else if (_composition.Count > 0 && Format.RoundPercent(enteredShareSum) != 100m)
+        else if (_composition.Count > 0 && Format.RoundShare(enteredShareSum) != 100m)
         {
             // Compared at the precision Shares are shown with: an acid Share derived from its Weighed amount
             // is often a recurring fraction that typed Shares can never match exactly.
             issues.Add(new(IssueSeverity.Warning, IssueKind.SharesNotHundred,
-                $"Сумма долей {Format.Percent(enteredShareSum)} %, а не 100 %, и компонента «до 100 %» нет."));
+                $"Сумма долей {Format.Share(enteredShareSum)} %, а не 100 %, и компонента «до 100 %» нет."));
         }
 
         var rows = _composition.Select((entry, index) => new WeighingSheetRow(
             index + 1,
             entry.Name,
             shares[entry],
-            amounts[entry],
+            weighedAmounts[entry],
             entry == _balance ? ComputedShareReason.Balance
                 : entry == acidByChitosan ? ComputedShareReason.ByChitosan
                 : null,
-            Breakdown(entry.Component, amounts[entry]))).ToList();
+            Breakdown(entry.Component, weighedAmounts[entry]))).ToList();
 
         decimal? total = mass is null ? null : rows.Sum(r => r.WeighedAmount);
         return new WeighingSheet(_seriesNumber, _date, mass, rows, total, issues);
@@ -324,20 +324,20 @@ public sealed class CalculationModel : INotifyPropertyChanged
         ComponentCatalog.SameName(entry.Name, InitialCatalog.Chitosan)
         || ComponentCatalog.SameName(entry.Name, InitialCatalog.HydrochloricAcid5);
 
-    /// <summary>Starting substance = round(amount × solution % / starting substance %); water takes the rest.</summary>
-    private static IReadOnlyList<BreakdownLine> Breakdown(CatalogComponent component, decimal? amount)
+    /// <summary>Starting substance = round(Weighed amount × solution % / starting substance %); water takes the rest.</summary>
+    private static IReadOnlyList<BreakdownLine> Breakdown(CatalogComponent component, decimal? weighedAmount)
     {
-        if (component.Solution is not { } solution || amount is not { } solutionAmount)
+        if (component.Solution is not { } solution || weighedAmount is not { } solutionWeighedAmount)
         {
             return [];
         }
 
         var starting = Rounding.ToHundredthGram(
-            solutionAmount * solution.Concentration / solution.StartingSubstanceConcentration);
+            solutionWeighedAmount * solution.Concentration / solution.StartingSubstanceConcentration);
         return
         [
             new(BreakdownPart.StartingSubstance, solution.StartingSubstanceName, starting),
-            new(BreakdownPart.Water, WaterName, solutionAmount - starting),
+            new(BreakdownPart.Water, WaterName, solutionWeighedAmount - starting),
         ];
     }
 

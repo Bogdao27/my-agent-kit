@@ -78,10 +78,10 @@ public sealed class MainViewModel : ObservableObject
     public ObservableCollection<string> CatalogNames { get; } = [];
 
     /// <summary>The Acid ratio as shown next to «Изменить…».</summary>
-    public string AcidRatioText => _model.AcidRatio is { } ratio ? $"{FormatRatio(ratio)} г/г" : "не задано";
+    public string AcidRatioText => _model.AcidRatio is { } ratio ? $"{Format.AcidRatio(ratio)} г/г" : "не задано";
 
     /// <summary>The Acid ratio as the dialog's box starts with; empty when none is set.</summary>
-    public string AcidRatioInputText => _model.AcidRatio is { } ratio ? FormatRatio(ratio) : "";
+    public string AcidRatioInputText => _model.AcidRatio is { } ratio ? Format.AcidRatio(ratio) : "";
 
     public ICommand ChangeAcidRatioCommand { get; }
 
@@ -89,8 +89,6 @@ public sealed class MainViewModel : ObservableObject
     public bool SetAcidRatio(string text) => _model.SetAcidRatio(text);
 
     public void SetAcidShareManually() => _model.SetAcidShareManually();
-
-    private static string FormatRatio(decimal ratio) => ratio.ToString("0.####", Format.Culture);
 
     public string NewComponentText
     {
@@ -113,7 +111,7 @@ public sealed class MainViewModel : ObservableObject
 
     public ObservableCollection<CompositionRowViewModel> Rows { get; } = [];
 
-    public string TotalText => _model.Sheet.Total is { } total ? Format.Grams(total) : "—";
+    public string TotalText => Format.GramsOrDash(_model.Sheet.Total);
 
     /// <summary>The print button is enabled: the Composition is not empty and has no errors.</summary>
     public bool CanPrint => _model.Sheet.CanPrint;

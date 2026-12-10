@@ -23,37 +23,35 @@ public sealed record PrintedWeighingSheet(
                 PrintedLineKind.Component,
                 row.Number.ToString(Format.Culture),
                 row.ComponentName,
-                row.Share is { } share ? Format.Percent(share) : "",
+                row.Share is { } share ? Format.Share(share) : "",
                 Format.ShareReason(row.ShareReason),
-                Amount(row.WeighedAmount)));
+                Format.GramsOrDash(row.WeighedAmount)));
             lines.AddRange(row.Breakdown.Select(part => new PrintedLine(
                 PrintedLineKind.Breakdown, "", Format.BreakdownName(part.Name), "", "", Format.Grams(part.WeighedAmount))));
         }
 
-        lines.Add(new PrintedLine(PrintedLineKind.Total, "", "Итого", "", "", Amount(sheet.Total)));
+        lines.Add(new PrintedLine(PrintedLineKind.Total, "", "Итого", "", "", Format.GramsOrDash(sheet.Total)));
 
         return new PrintedWeighingSheet(
             "Лист навесок",
             [
                 $"Серия № {sheet.SeriesNumber}",
                 $"Дата: {sheet.Date.ToString("dd.MM.yyyy", Format.Culture)}",
-                $"Масса серии: {Amount(sheet.SeriesMass)} г",
+                $"Масса серии: {Format.GramsOrDash(sheet.SeriesMass)} г",
             ],
             ["№", "Компонент", "Доля, %", "Навеска, г"],
             lines);
     }
-
-    private static string Amount(decimal? grams) => grams is { } g ? Format.Grams(g) : "—";
 }
 
 /// <summary>One line of the printed table; every cell is ready-made text, empty when the column has nothing.</summary>
-/// <param name="ShareNote">Why the Share was computed: «до 100 %» or «по хитозану»; empty when it was entered.</param>
+/// <param name="ShareReason">Why the Share was computed: «до 100 %» or «по хитозану»; empty when it was entered.</param>
 public sealed record PrintedLine(
     PrintedLineKind Kind,
     string Number,
     string Name,
     string Share,
-    string ShareNote,
+    string ShareReason,
     string WeighedAmount);
 
 public enum PrintedLineKind

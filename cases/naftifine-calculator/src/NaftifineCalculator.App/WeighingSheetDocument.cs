@@ -10,6 +10,9 @@ public static class WeighingSheetDocument
 {
     private const double FontSize = 14;
 
+    /// <summary>The index of the «Навеска, г» column, the last of «№ · Компонент · Доля, % · Навеска, г».</summary>
+    private const int WeighedAmountColumn = 3;
+
     /// <summary>Page margin: 72 units = 0.75 in ≈ 19 mm.</summary>
     private const double PageMargin = 72;
     private static readonly Thickness CellPadding = new(6, 3, 6, 3);
@@ -89,39 +92,36 @@ public static class WeighingSheetDocument
     private static TableRow Row(PrintedLine line)
     {
         var row = new TableRow();
-        if (line.Kind == PrintedLineKind.Total)
-        {
-            row.FontWeight = FontWeights.SemiBold;
-        }
-
         var name = new Paragraph(new Run(line.Name));
-        if (line.Kind == PrintedLineKind.Breakdown)
+        switch (line.Kind)
         {
-            name.TextIndent = 20;
-            row.Foreground = NoteBrush;
-        }
-        else if (line.Kind == PrintedLineKind.Total)
-        {
-            name.TextAlignment = TextAlignment.Right;
+            case PrintedLineKind.Breakdown:
+                name.TextIndent = 20;
+                row.Foreground = NoteBrush;
+                break;
+            case PrintedLineKind.Total:
+                name.TextAlignment = TextAlignment.Right;
+                row.FontWeight = FontWeights.SemiBold;
+                break;
         }
 
         var share = new Paragraph(new Run(line.Share));
-        if (line.ShareNote.Length > 0)
+        if (line.ShareReason.Length > 0)
         {
-            share.Inlines.Add(new Run("  " + line.ShareNote) { FontStyle = FontStyles.Italic, Foreground = NoteBrush });
+            share.Inlines.Add(new Run("  " + line.ShareReason) { FontStyle = FontStyles.Italic, Foreground = NoteBrush });
         }
 
         row.Cells.Add(Cell(new Paragraph(new Run(line.Number)), 0));
         row.Cells.Add(Cell(name, 1));
         row.Cells.Add(Cell(share, 2));
-        row.Cells.Add(Cell(new Paragraph(new Run(line.WeighedAmount)), 3));
+        row.Cells.Add(Cell(new Paragraph(new Run(line.WeighedAmount)), WeighedAmountColumn));
         return row;
     }
 
     /// <summary>A bordered cell; the Weighed amount column is right-aligned so the decimal commas line up.</summary>
     private static TableCell Cell(Paragraph content, int column)
     {
-        if (column == 3)
+        if (column == WeighedAmountColumn)
         {
             content.TextAlignment = TextAlignment.Right;
         }

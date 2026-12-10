@@ -35,7 +35,7 @@ public sealed class CompositionRowViewModel : ObservableObject
     /// <summary>What the Share box shows: the user's own text, or the computed Share when it is locked.</summary>
     public string ShareText
     {
-        get => IsShareComputed ? (_row.Share is { } s ? Format.Percent(s) : "") : _enteredShareText;
+        get => IsShareComputed ? (_row.Share is { } s ? Format.Share(s) : "") : _enteredShareText;
         set
         {
             if (IsShareComputed || _enteredShareText == value)
@@ -69,7 +69,7 @@ public sealed class CompositionRowViewModel : ObservableObject
         }
     }
 
-    public string WeighedAmountText => _row.WeighedAmount is { } g ? Format.Grams(g) : "—";
+    public string WeighedAmountText => Format.GramsOrDash(_row.WeighedAmount);
 
     public bool HasError
     {
