@@ -103,11 +103,11 @@ The user accepts the calculator when this works end to end. The spec must cover 
 1. Done in session 3: the spec is `.scratch/naftifine-calculator/spec.md` (in Russian). It covers the whole program as one version, with the calculation model in Core as the single test seam.
 2. Done: the spec is split into four issues in `.scratch/naftifine-calculator/issues/`, a linear chain 01 → 02 → 03 → 04 (composition calculation; catalog file, solutions and acid; Weighing sheet printing; deploy and acceptance).
 3. Done: issues 01–04 are implemented on the integration branch `spec-naftifine-calculator`. Issue 04 added the deploy script and single instance (a named mutex and event in `SingleInstance.cs`, checked in `App.OnStartup`).
-4. Left for the user: run the real deploy (below), then walk the acceptance scenario on the installed program. Step 6 can print to «Microsoft Print to PDF», since the default printer is a physical one. The program has not yet been started from the real folder, so the `..\..\..\tools\dotnet` lookup (ADR-0004) and the launch without network or `Y:` are still unconfirmed there.
+4. Done: the user ran the real deploy into `C:\Users\b.efremov\НафтифинКалькулятор\`, launched the program from the desktop shortcut and accepted it after walking all six steps of the acceptance scenario on the installed program.
 
 ## Deploy
 
-Close the calculator, then from the repo root run:
+Close the calculator, then from the root of a checkout that has the calculator's code (on `main` once the spec branch is merged) run the command below. The script finds the solution relative to itself, so it can also be run from any folder by its full path.
 
 ```
 powershell -ExecutionPolicy Bypass -File cases\naftifine-calculator\deploy.ps1
