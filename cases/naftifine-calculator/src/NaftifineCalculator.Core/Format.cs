@@ -19,4 +19,15 @@ public static class Format
 
     /// <summary>A mass in grams with exactly two decimals: «12,35».</summary>
     public static string Grams(decimal grams) => grams.ToString("0.00", Culture);
+
+    /// <summary>The label of a computed Share, the same in the window and on the Weighing sheet; empty for an entered one.</summary>
+    public static string ShareReason(ComputedShareReason? reason) => reason switch
+    {
+        ComputedShareReason.Balance => "до 100 %",
+        ComputedShareReason.ByChitosan => "по хитозану",
+        _ => "",
+    };
+
+    /// <summary>A breakdown part as it is named under its Solution component: «в т. ч. HCl 36 %».</summary>
+    public static string BreakdownName(string partName) => $"в т. ч. {partName}";
 }

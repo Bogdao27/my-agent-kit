@@ -13,6 +13,12 @@ public sealed record WeighingSheet(
     public bool HasErrors => Issues.Any(i => i.Severity == IssueSeverity.Error);
 
     /// <summary>
+    /// The Weighing sheet may be printed: the Composition is not empty and there are no errors.
+    /// A warning alone does not prevent it.
+    /// </summary>
+    public bool CanPrint => Rows.Count > 0 && !HasErrors;
+
+    /// <summary>
     /// The acid follows the chitosan but «Хитозан» has no Acid ratio: the window asks for one
     /// (<see cref="CalculationModel.SetAcidRatio"/>) or for a manual acid Share
     /// (<see cref="CalculationModel.SetAcidShareManually"/>).
