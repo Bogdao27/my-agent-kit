@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/NaftifineCalculator.App/NaftifineCalculator.App.csproj" />
+    <Project Path="src/NaftifineCalculator.Core/NaftifineCalculator.Core.csproj" />
+    <Project Path="src/NaftifineCalculator.Tests/NaftifineCalculator.Tests.csproj" />
+  </Folder>
+</Solution>
