@@ -12,9 +12,21 @@ public partial class App : Application
     /// <summary>The catalog lives next to the program (the build output, or the deploy folder).</summary>
     private static string CatalogPath => Path.Combine(AppContext.BaseDirectory, "catalog.json");
 
+    private SingleInstance? _singleInstance;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // A second launch wakes the open calculator and exits before it reads the catalog or opens a window.
+        _singleInstance = SingleInstance.TryStart();
+        if (_singleInstance is null)
+        {
+            Shutdown();
+            return;
+        }
+
+        _singleInstance.ActivateOnSignal(this);
         DispatcherUnhandledException += OnCatalogSaveFailed;
 
         CalculationModel model;
@@ -33,6 +45,12 @@ public partial class App : Application
         }
 
         new MainWindow(model).Show();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _singleInstance?.Dispose();
+        base.OnExit(e);
     }
 
     /// <summary>A new Component or Acid ratio could not be saved; the model changed nothing, so the work goes on.</summary>

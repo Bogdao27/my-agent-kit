@@ -102,4 +102,15 @@ The user accepts the calculator when this works end to end. The spec must cover 
 
 1. Done in session 3: the spec is `.scratch/naftifine-calculator/spec.md` (in Russian). It covers the whole program as one version, with the calculation model in Core as the single test seam.
 2. Done: the spec is split into four issues in `.scratch/naftifine-calculator/issues/`, a linear chain 01 → 02 → 03 → 04 (composition calculation; catalog file, solutions and acid; Weighing sheet printing; deploy and acceptance).
-3. Implement test-first, starting with issue 01.
+3. Done: issues 01–04 are implemented on the integration branch `spec-naftifine-calculator`. Issue 04 added the deploy script and single instance (a named mutex and event in `SingleInstance.cs`, checked in `App.OnStartup`).
+4. Left for the user: run the real deploy (below), then walk the acceptance scenario on the installed program. Step 6 can print to «Microsoft Print to PDF», since the default printer is a physical one. The program has not yet been started from the real folder, so the `..\..\..\tools\dotnet` lookup (ADR-0004) and the launch without network or `Y:` are still unconfirmed there.
+
+## Deploy
+
+Close the calculator, then from the repo root run:
+
+```
+powershell -ExecutionPolicy Bypass -File cases\naftifine-calculator\deploy.ps1
+```
+
+The script restores offline, builds Release, runs the tests and stops if any fail. It publishes framework-dependent with no RID into a staging folder under `bin\`, waits while the calculator runs from the target folder or any file to be replaced is locked (Enter rechecks, `q` cancels), copies the files into `C:\Users\b.efremov\НафтифинКалькулятор\` and writes the desktop shortcut «Калькулятор навесок». It never writes or deletes `catalog.json`, and it does not remove files left by older versions. `-TargetDir` and `-ShortcutDir` redirect a trial run to a scratch folder. The script must stay UTF-8 with BOM: Windows PowerShell 5.1 reads a BOM-less script as ANSI and garbles the Cyrillic paths.
