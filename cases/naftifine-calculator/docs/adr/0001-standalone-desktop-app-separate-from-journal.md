@@ -1,6 +1,6 @@
 # Standalone offline desktop app, separate from the journal
 
-The lab already keeps everything about a **Series** in the Excel journal `Гель-нафтифин_журнал.xlsx`, so the obvious home for the calculator would be a new sheet in it. Instead the calculator is a standalone Windows desktop program (.NET, already installed on the lab PC) that runs without internet access. The user asked for a program, not a spreadsheet. The program never reads or writes the journal: it keeps its own **Component catalog** in a file next to the executable and remembers only the last **Composition** entered. The journal remains the record of what was actually made.
+The lab already keeps everything about a **Series** in the Excel journal `Гель-нафтифин_журнал.xlsx`, so the obvious home for the calculator would be a new sheet in it. Instead the calculator is a standalone Windows desktop program (.NET, already installed on the lab PC) that runs without internet access. The user asked for a program, not a spreadsheet. The program never reads or writes the journal: it keeps its own **Component catalog** in a file next to the executable and does not keep past **Compositions**, not even the last one. The journal remains the record of what was actually made.
 
 ## Considered Options
 

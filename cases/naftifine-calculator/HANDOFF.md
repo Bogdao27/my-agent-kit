@@ -1,6 +1,6 @@
 # Handoff: naftifine calculator design (2026-12-09)
 
-Start the next discussion from this file. It holds the outcome of two sessions: a `/grill-with-docs` session on the design (session 1), and a session that chose the stack and the way the program is launched (session 2, «Stack and launch» below). Vocabulary is in [GLOSSARY.md](./GLOSSARY.md), decision rationale is in [docs/adr/](./docs/adr/), and the case's working rules are in [AGENTS.md](./AGENTS.md).
+Start the next discussion from this file. It holds the outcome of three sessions: a `/grill-with-docs` session on the design (session 1), a session that chose the stack and the way the program is launched (session 2, «Stack and launch» below), and a session that fixed the user's acceptance scenario (session 3, «Acceptance scenario» below). Vocabulary is in [GLOSSARY.md](./GLOSSARY.md), decision rationale is in [docs/adr/](./docs/adr/), and the case's working rules are in [AGENTS.md](./AGENTS.md).
 
 ## Goal
 
@@ -32,7 +32,8 @@ A calculator that turns a planned **Composition** (chosen by the user) and a **S
   - If no ratio is set, the program asks for one and saves it to the catalog. An «задать долю вручную» escape sets the Share manually for that one calculation.
   - If acid is absent, nothing is added and no warning is shown. `Хитозана гидрохлорид` is excluded from the rule.
 - **Solution component**: shown as the total Weighed amount plus a breakdown into **Starting substance** + water. Example: 22.92 g of HCl 5 % = 3.18 g of HCl 36 % + 19.74 g of water.
-- Last entered Composition and Series mass are restored on the next launch.
+- Weighed amounts are recalculated on every change to the Series mass, a Share or the Component order. There is no «Рассчитать» button.
+- Every launch starts with an empty Composition and Series mass; nothing from the previous calculation is kept. Only the Component catalog persists: new Components and Acid ratios are saved to it. (Session 1 had agreed to restore the last Composition; session 3 dropped this.)
 
 **Output**
 - On-screen table and printing. No copy-to-clipboard.
@@ -68,7 +69,7 @@ A calculator that turns a planned **Composition** (chosen by the user) and a **S
 - Templates from past Series.
 - Potency correction (assay or loss on drying).
 - pH-adjusting («до pH») components, no longer practised.
-- Calculation history.
+- Calculation history, including restoring the last Composition on the next launch.
 - Copying the result into the journal's «Новая серия» panel.
 - Overage, for now.
 
@@ -81,12 +82,24 @@ A calculator that turns a planned **Composition** (chosen by the user) and a **S
 
 The stack, project layout, offline toolchain and deploy rules are in the case's [AGENTS.md](./AGENTS.md), with rationale in ADR-0003 and ADR-0004. Design points decided in this session that are not covered there:
 
-- Catalog format: `catalog.json` via `System.Text.Json`, with Cyrillic written unescaped so the file stays editable in Notepad. The last Composition and Series mass go in a separate `state.json`.
+- Catalog format: `catalog.json` via `System.Text.Json`, with Cyrillic written unescaped so the file stays editable in Notepad. It is the program's only data file; there is no `state.json` (dropped in session 3).
 - Shortcut on the desktop only, with no Start menu entry.
 - Single instance: a second launch brings the open window to the front.
 - Toolchain versions: SDK 10.0.404, runtime 10.0.15, `dotnet` on the user PATH. No Visual Studio.
 
+## Acceptance scenario (session 3, 2026-12-10)
+
+The user accepts the calculator when this works end to end. The spec must cover it.
+
+1. The user opens the calculator from the desktop shortcut. The header shows today's date and an empty Series number field; the user types the number (the program does not read the journal, so it cannot suggest one).
+2. The user enters the Series mass in grams. The Composition is empty.
+3. A button adds Components from the Component catalog; a Component not in the catalog can be entered and is saved to it. Up/down moves set the order of addition.
+4. The user enters the Share of each Component, except the Balance component (computed «до 100 %») and `HCl, 5-% раствор` when `Хитозан` is present (computed «по хитозану»).
+5. Weighed amounts appear at once, with the breakdown under each Solution component and «Итого» equal to the Series mass.
+6. The user prints the Weighing sheet.
+
 ## Next steps
 
-1. Write the spec / issues in `.scratch/naftifine-calculator/` (see `docs/agents/issue-tracker.md`).
-2. Implement test-first, starting with the calculation core.
+1. Done in session 3: the spec is `.scratch/naftifine-calculator/spec.md` (in Russian). It covers the whole program as one version, with the calculation model in Core as the single test seam.
+2. Done: the spec is split into four issues in `.scratch/naftifine-calculator/issues/`, a linear chain 01 → 02 → 03 → 04 (composition calculation; catalog file, solutions and acid; Weighing sheet printing; deploy and acceptance).
+3. Implement test-first, starting with issue 01.

@@ -10,5 +10,5 @@
 ## Consequences
 
 - Moving either the program folder or `C:\tools\dotnet` breaks the relative path. `DOTNET_ROOT` is then the fallback.
-- A deploy script in the repo builds, runs the tests, publishes and creates the desktop shortcut «Калькулятор навесок». It never writes `catalog.json` or `state.json`. The program creates the catalog from its built-in initial list when the file is missing, so redeploying never resets user edits.
+- A deploy script in the repo builds, runs the tests, publishes and creates the desktop shortcut «Калькулятор навесок». It never writes `catalog.json`. The program creates the catalog from its built-in initial list when the file is missing, so redeploying never resets user edits.
 - A self-contained build for another PC (see ADR-0001) needs one session with internet access to fetch the runtime packs.
