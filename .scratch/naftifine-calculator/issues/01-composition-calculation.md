@@ -8,7 +8,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 **Сборка и тесты**
 - [x] Решение собирается и тесты проходят офлайн, с восстановлением пакетов из локального кэша NuGet, как описано в `AGENTS.md` кейса.
