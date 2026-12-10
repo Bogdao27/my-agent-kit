@@ -17,7 +17,10 @@ public enum IssueKind
     /// <summary>A Share is not a number or is negative.</summary>
     InvalidShare,
 
-    /// <summary>The other Shares exceed 100 %, so the Balance component's Share or Weighed amount is negative.</summary>
+    /// <summary>
+    /// The Balance component's Share or Weighed amount is negative: the other Shares exceed 100 %, or they fit
+    /// but the other Weighed amounts, each rounded to 0.01 g, exceed the Series mass.
+    /// </summary>
     NegativeBalance,
 
     /// <summary>There is no Balance component and the Shares do not add up to 100 %.</summary>

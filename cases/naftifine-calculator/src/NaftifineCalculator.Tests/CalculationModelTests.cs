@@ -295,7 +295,31 @@ public class CalculationModelTests
         Assert.Equal((IssueSeverity.Error, IssueKind.NegativeBalance, "Вода очищенная"),
             (issue.Severity, issue.Kind, issue.ComponentName));
         Assert.Equal(-5m, sheet.Rows[2].Share);
+        Assert.Contains("больше 100 %", issue.Message);
         Assert.True(sheet.HasErrors);
+    }
+
+    [Fact]
+    public void Rounding_alone_can_leave_a_negative_balance_and_the_message_says_so()
+    {
+        var model = NewModel();
+        model.SetSeriesMass("100");
+        model.AddComponent("ДМСО");
+        model.AddComponent("Мочевина");
+        model.AddComponent("Вода очищенная");
+        model.SetShare("ДМСО", "50,005");
+        model.SetShare("Мочевина", "49,995");
+
+        var sheet = model.Sheet;
+
+        // 50,005 % → 50,01 g and 49,995 % → 50,00 g: the Shares add up to 100 %, the Weighed amounts to 100,01 g.
+        Assert.Equal((0m, -0.01m), (sheet.Rows[2].Share!.Value, sheet.Rows[2].WeighedAmount!.Value));
+        var issue = Assert.Single(sheet.Issues);
+        Assert.Equal((IssueSeverity.Error, IssueKind.NegativeBalance, "Вода очищенная"),
+            (issue.Severity, issue.Kind, issue.ComponentName));
+        Assert.DoesNotContain("больше 100 %", issue.Message);
+        Assert.Contains("Навеска «Вода очищенная» отрицательная", issue.Message);
+        Assert.Contains("округлени", issue.Message);
     }
 
     [Fact]

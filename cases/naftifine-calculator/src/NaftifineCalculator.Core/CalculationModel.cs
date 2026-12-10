@@ -269,10 +269,18 @@ public sealed class CalculationModel : INotifyPropertyChanged
             decimal? balanceAmount = mass is { } m ? m - (amounts.Values.Sum() ?? 0m) : null;
             shares[_balance] = balanceShare;
             amounts[_balance] = balanceAmount;
-            if (balanceShare < 0 || balanceAmount < 0)
+            if (balanceShare < 0)
             {
                 issues.Add(new(IssueSeverity.Error, IssueKind.NegativeBalance,
                     $"Доли остальных компонентов больше 100 %: на «{_balance.Name}» ничего не остаётся.", _balance.Name));
+            }
+            else if (balanceAmount < 0)
+            {
+                // The Shares fit in 100 %, but each other Weighed amount is rounded to 0.01 g and together they exceed the Series mass.
+                issues.Add(new(IssueSeverity.Error, IssueKind.NegativeBalance,
+                    $"Навеска «{_balance.Name}» отрицательная: после округления до 0,01 г навески остальных компонентов " +
+                    "в сумме больше массы серии. Немного уменьшите долю одного из них.",
+                    _balance.Name));
             }
         }
         else if (_composition.Count > 0 && Format.RoundPercent(enteredShareSum) != 100m)
