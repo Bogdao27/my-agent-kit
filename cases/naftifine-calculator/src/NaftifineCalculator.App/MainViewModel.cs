@@ -115,6 +115,12 @@ public sealed class MainViewModel : ObservableObject
 
     public string TotalText => _model.Sheet.Total is { } total ? Format.Grams(total) : "—";
 
+    /// <summary>The print button is enabled: the Composition is not empty and has no errors.</summary>
+    public bool CanPrint => _model.Sheet.CanPrint;
+
+    /// <summary>The text of the Weighing sheet for the current calculation.</summary>
+    public PrintedWeighingSheet PrintedSheet => PrintedWeighingSheet.From(_model.Sheet);
+
     public ObservableCollection<IssueViewModel> Issues { get; } = [];
 
     public ICommand AddComponentCommand { get; }
@@ -170,6 +176,7 @@ public sealed class MainViewModel : ObservableObject
 
         OnPropertyChanged(nameof(Date));
         OnPropertyChanged(nameof(TotalText));
+        OnPropertyChanged(nameof(CanPrint));
 
         foreach (var component in _model.Catalog.Where(c => !CatalogNames.Contains(c.Name)))
         {

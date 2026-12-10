@@ -27,12 +27,7 @@ public sealed class CompositionRowViewModel : ObservableObject
 
     public bool IsShareComputed => _row.ShareReason is not null;
 
-    public string ShareReasonText => _row.ShareReason switch
-    {
-        ComputedShareReason.Balance => "до 100 %",
-        ComputedShareReason.ByChitosan => "по хитозану",
-        _ => "",
-    };
+    public string ShareReasonText => Format.ShareReason(_row.ShareReason);
 
     /// <summary>Starting substance and water under a Solution component; empty for other rows.</summary>
     public IReadOnlyList<BreakdownLineViewModel> Breakdown { get; private set; } = [];
@@ -100,7 +95,8 @@ public sealed class CompositionRowViewModel : ObservableObject
         OnPropertyChanged(nameof(WeighedAmountText));
 
         IReadOnlyList<BreakdownLineViewModel> breakdown =
-            [.. row.Breakdown.Select(l => new BreakdownLineViewModel(l.Name, Format.Grams(l.WeighedAmount)))];
+            [.. row.Breakdown.Select(l =>
+                new BreakdownLineViewModel(Format.BreakdownName(l.Name), Format.Grams(l.WeighedAmount)))];
         if (!breakdown.SequenceEqual(Breakdown))
         {
             Breakdown = breakdown;

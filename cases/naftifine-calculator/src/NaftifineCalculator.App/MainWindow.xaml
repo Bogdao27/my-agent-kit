@@ -67,6 +67,9 @@
                     Command="{Binding AddComponentCommand}" />
             <TextBlock DockPanel.Dock="Left" Text="{Binding AddMessage}" Foreground="DarkOrange"
                        VerticalAlignment="Center" Margin="10,0,0,0" />
+            <Button x:Name="PrintButton" DockPanel.Dock="Right" Content="Печать…" Padding="12,2" Margin="6,0,0,0"
+                    IsEnabled="{Binding CanPrint}" Click="OnPrint"
+                    ToolTip="Напечатать лист навесок или сохранить его в PDF" />
             <Button DockPanel.Dock="Right" Content="Очистить состав" Padding="12,2"
                     Command="{Binding ClearCompositionCommand}" />
         </DockPanel>
@@ -159,7 +162,7 @@
                                                     <ColumnDefinition Width="{StaticResource AmountColumn}" />
                                                     <ColumnDefinition Width="{StaticResource ActionsColumn}" />
                                                 </Grid.ColumnDefinitions>
-                                                <TextBlock Grid.Column="1" Margin="24,0,4,0" Text="{Binding Name, StringFormat='в т. ч. {0}'}" />
+                                                <TextBlock Grid.Column="1" Margin="24,0,4,0" Text="{Binding Name}" />
                                                 <TextBlock Grid.Column="4" Margin="4,0" HorizontalAlignment="Right"
                                                            Text="{Binding WeighedAmountText}" />
                                             </Grid>
