@@ -1,7 +1,8 @@
 # Glossary Map
 
-Each case lives in `cases/<case>/` and has its own glossary. Add a row when a new case appears.
+The kit glossary defines terms shared across cases. Each case adds its own vocabulary in `cases/<case>/`. Add a row when a new case appears.
 
-| Case | Glossary |
+| Context | Glossary |
 | ---- | -------- |
+| kit | `GLOSSARY.md` |
 | naftifine-calculator | `cases/naftifine-calculator/GLOSSARY.md` |
