@@ -9,7 +9,7 @@ The root holds shared skills, settings and the development workflow. Before work
 The user speaks Russian and is addressed informally (ты). If the user writes in another language, reply in that language. Text has two audiences, and each gets its own language:
 
 - **Russian, for people:** replies in chat, specs and tickets in either tracker, commit messages, pull request titles and bodies, and anything else posted to GitHub (issues, comments, reviews, release notes). When a skill's template has English headings, translate them.
-- **English, for agents:** AGENTS.md and CLAUDE.md, skills, glossaries, ADRs, handoffs, code identifiers and comments, and folder names (`cases/`, not `кейсы/`).
+- **English, for agents:** AGENTS.md and CLAUDE.md, skills, glossaries, ADRs, handoffs, code identifiers and comments, and folder names.
 
 ## Working style
 
