@@ -8,7 +8,7 @@ Use `gh` inside the clone. Before the first write, check that `gh repo view --js
 - Publish a spec as a parent issue with the additional `spec` label. For example, `gh issue create --label kit --label spec --title "<title>" --body "<body>"`.
 - Publish each approved ticket in dependency order. Use `gh issue create --parent <spec> --label "<scope>" --label ready-for-agent --title "<title>" --body "<body>"`. Omit `--parent` for standalone issues. Use the appropriate [triage role](triage-labels.md) for incoming requests.
 - Use native dependencies. Add `--blocked-by <number>,<number>` at creation or `gh issue edit <ticket> --add-blocked-by <blocker>` later. Link existing children with `gh issue edit <spec> --add-sub-issue <ticket>`. Use issue numbers throughout.
-- Read `gh issue view <number> --json number,title,body,labels,comments,state,parent,subIssues,blockedBy` and fetch the parent spec when present. Only open blockers prevent starting. List work with `gh issue list --state open --label "<scope>"`.
+- Read `gh issue view <number> --json number,title,body,labels,comments,state,parent,subIssues,blockedBy` and fetch the parent spec when present. For a single ticket, wait for open blockers to close. For dependencies within one integration branch, use `/implement-spec` step 6. List work with `gh issue list --state open --label "<scope>"`.
 - Use `gh issue comment <number> --body "<text>"` for discussion. Change roles with `gh issue edit <number> --remove-label <old> --add-label <new>`, keeping scope and spec labels. For a triage closure, comment first, then use `gh issue close <number>`.
 
 PRs as a request surface: no. Issues and PRs share numbers. For an ambiguous reference check `gh pr view <number>` before treating it as an issue.

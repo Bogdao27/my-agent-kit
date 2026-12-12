@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Setup Matt Pocock's Skills
 
+If `docs/agents/machines.md` exists, the kit already routes skills through machine profiles. Read that file and the matching profile, then report the configured tracker and stop before the single-tracker setup below. For requested configuration changes, update the relevant profile or linked guide.
+
 Scaffold the per-repo configuration that the engineering skills assume:
 
 - **Issue tracker**: where issues live (GitHub by default; local markdown is also supported out of the box)

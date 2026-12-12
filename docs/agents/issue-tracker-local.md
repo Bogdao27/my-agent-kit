@@ -16,7 +16,7 @@ Create a new file under `.scratch/<feature-slug>/` (creating the directory if ne
 
 ## When a skill says "fetch the relevant ticket"
 
-Read the referenced file and its spec. Resolve a bare number within the feature only. Ask which feature if ambiguous. Check the ticket's `Blocked by` entries against the corresponding files before starting.
+Read the referenced file and its spec. Resolve a bare number within the feature only. Ask which feature if ambiguous. Check the ticket's `Blocked by` entries for resolved status. For dependencies within one integration branch, use `/implement-spec` step 6.
 
 ## Implementation
 
