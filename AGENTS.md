@@ -1,10 +1,14 @@
-This is my Agent Kit, a shared harness for any project. The root holds shared skills, settings and the development pipeline; cases/ holds the cases, each with its own decisions and glossary. The current case lives in `cases/naftifine-calculator/`. Read its `AGENTS.md` before working on the case: it holds the stack, the offline toolchain and the deploy rules.
+# Agent Kit
+
+First, read `$env:COMPUTERNAME` in PowerShell, look it up in [machines.md](docs/agents/machines.md) and read the matching profile. If unknown, ask the user to identify the machine and limit work to reading and discussion.
+
+The root holds shared skills, settings and the development workflow. Before working on a case, read `cases/<case>/AGENTS.md` and check its `Case machine` against the profile. Follow [machines.md](docs/agents/machines.md) for new cases, mismatches and shared kit changes.
 
 ## Language
 
 The user speaks Russian and is addressed informally (ты). If the user writes in another language, reply in that language. Text has two audiences, and each gets its own language:
 
-- **Russian, for people:** replies in chat, specs and issues in `.scratch/`, commit messages, pull request titles and bodies, and anything else posted to GitHub (issues, comments, reviews, release notes). When a skill's template has English headings, translate them.
+- **Russian, for people:** replies in chat, specs and tickets in either tracker, commit messages, pull request titles and bodies, and anything else posted to GitHub (issues, comments, reviews, release notes). When a skill's template has English headings, translate them.
 - **English, for agents:** AGENTS.md and CLAUDE.md, skills, glossaries, ADRs, handoffs, code identifiers and comments, and folder names (`cases/`, not `кейсы/`).
 
 ## Working style
@@ -16,13 +20,13 @@ The user speaks Russian and is addressed informally (ты). If the user writes i
 
 ## Implementation
 
-Before implementing a ticket or spec, read `docs/agents/implementation.md`: when to start, branches and commits, review, pull requests, merging.
+Before implementing a ticket, a spec or a kit change, read [implementation.md](docs/agents/implementation.md) for branches, commits, review, pull requests and merging.
 
 ## Agent skills
 
 ### Issue tracker
 
-Issues and specs live locally in `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+For any skill that reads or writes specs or tickets, follow the tracker guide linked from the machine profile. Existing work keeps its original tracker.
 
 ### Triage labels
 
@@ -30,4 +34,4 @@ Default five roles: needs-triage, needs-info, ready-for-agent, ready-for-human, 
 
 ### Domain docs
 
-Multi-context: each case has its own glossary at `cases/<case>/GLOSSARY.md`; the root `GLOSSARY-MAP.md` points to them. See `docs/agents/domain.md`.
+Use [GLOSSARY-MAP.md](GLOSSARY-MAP.md) for kit and case vocabulary. See [domain.md](docs/agents/domain.md) for glossaries and ADRs.

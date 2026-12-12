@@ -4,7 +4,7 @@ How the engineering skills should consume this repo's domain documentation when 
 
 ## Before exploring, read these
 
-- **`GLOSSARY-MAP.md`** at the repo root: it points at one `GLOSSARY.md` per case (context), each living in `cases/<case>/`. Read each one relevant to the topic.
+- **[GLOSSARY-MAP.md](../../GLOSSARY-MAP.md)** points to the shared kit glossary and one glossary per case. Read each one relevant to the topic.
 - **`docs/adr/`**: read system-wide ADRs that touch the area you're about to work in. Also check `cases/<case>/docs/adr/` for case-scoped decisions.
 
 If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
@@ -16,6 +16,7 @@ This repo is multi-context: each case has its own glossary. Cases live in `cases
 ```
 /
 ├── GLOSSARY-MAP.md                    ← map of glossaries
+├── GLOSSARY.md                        ← shared kit vocabulary
 ├── docs/adr/                          ← system-wide decisions
 └── cases/
     ├── <case-1>/

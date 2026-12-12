@@ -1,20 +1,20 @@
 # Implementation
 
-How a ticket (`/implement`) or a whole spec (`/implement-spec`) travels from the user's command to a merged pull request. The skills say how to build; this doc says how the work moves through git and GitHub. Tickets live in the local tracker (`docs/agents/issue-tracker.md`); a ticket's number is the `NN` in `.scratch/<feature>/issues/NN-<slug>.md`.
+Apply [machine and case rules](machines.md) first. Read the current profile for PR handling and the selected tracker guide for branch names, commit references and closure.
 
 ## Steps
 
-1. **Start on the user's command.** The start signal is the user running `/implement` with a ticket number, or `/implement-spec` with a spec. A `ready-for-agent` status marks a ticket as startable, not started. Done when you have stated the ticket's or spec's title back to the user.
+1. **Start on the user's command.** For `/implement` or `/implement-spec`, fetch the ticket or spec and state its title. A `ready-for-agent` status alone never starts work. For a small kit change requested directly, use the user's request as the review brief and skip ticket operations.
 
-2. **Branch off `main`.** Fetch, then branch from the latest `origin/main`: `issue-NN-<slug>` for a ticket, `spec-<feature>` for a spec (this is `/implement-spec`'s integration branch). Every commit message opens with the number of the ticket it serves, in brackets: `[03] Печать листа навесок`; a commit serving several tickets lists them all: `[02, 03] ...`. Brackets, because GitHub links `#03` to its own issue #3.
+2. **Branch off `main`.** Fetch, then branch from the latest `origin/main`. For a ticket, use its tracker convention. For a full spec, use `spec-<feature>` as the integration branch. For untracked kit changes, use a descriptive branch and commit subject without an issue number. Follow the profile for draft PR timing.
 
-3. **Commit, then review against `main`.** Commit everything so the tree is clean, then call the Skill tool with `code-review`, using `main` as the fixed point. Under `/implement-spec` this is its step 7.
+3. **Commit, then review against `main`.** Commit the changes for this task, then run `code-review` using `main` as the fixed point. Under `/implement-spec` this is its step 7.
 
 4. **Fix and re-review.** Check every finding against the code. Fix each one you confirm; for each one you dismiss, note why. Commit the fixes, then review the places the fixes touched. Repeat until a re-review confirms nothing new. Keep a running list of findings and their outcomes: it goes into the pull request.
 
-5. **Open the pull request** into `main`: one per ticket under `/implement`, one for the whole spec under `/implement-spec` (that skill's draft PR is this one). Its last commit sets each covered ticket's `Status:` line to `resolved`, so merging the PR closes them. Write the body with the `pr` skill (what changed, the evidence, the merge danger) and add a review section: what the reviews found, what was fixed, what was dismissed and why. Done when the user has the PR link. Without `gh`, push and give the user the compare link and the body instead.
+5. **Prepare one PR into `main`** for the ticket, whole spec or small kit change. Reuse an existing draft. Follow the tracker guide for closure. Use the `pr` skill for the body and include review findings, fixes and reasons for any dismissals. Follow the profile to open the PR or hand it to the user.
 
-6. **Merge on explicit approval.** Report the pull request and wait. Merge into `main` once the user explicitly approves that pull request; an approval covers only the PR it names. After the merge, confirm `main` holds the work, then delete your branches (local and remote) and every worktree you created.
+6. **Follow the profile for merging.** After the merge, fetch `origin` and confirm `origin/main` contains the changes. Only then remove worktrees created for this task and delete its local and remote branches. Preserve unrelated work.
 
 ## Decisions
 
