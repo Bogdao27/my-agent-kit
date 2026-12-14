@@ -5,6 +5,7 @@ $Checks = [ordered]@{
     Machines = 'Машины'
     Documents = 'Документы'
     Skills = 'Skills'
+    Claude = 'Claude'
     PowerShell = 'Скрипты PowerShell'
 }
 . "$PSScriptRoot/Files.ps1"
