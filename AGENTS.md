@@ -20,6 +20,9 @@ The user speaks Russian and is addressed informally (ты). If the user writes i
 
 ## Agent skills
 
+- A skill, run automatically or by command, keeps the scope of the original request.
+- An explicit request in words to run a skill counts as its command, where the client supports that.
+- Offer `wayfinder` for a large unclear task, `retro` after a notable problem and `handoff` before a session change. Run them only after the user confirms.
 - Before exploring code or when a skill asks for `GLOSSARY.md`, follow [domain.md](docs/agents/domain.md) for kit and case glossaries and relevant ADRs.
 - Before writing or editing instructions or skills, use [writing-for-agents](.agents/skills/writing-for-agents/SKILL.md).
 - For specs and tickets, follow the [tracker selection rules](docs/agents/machines.md#trackers-and-shared-kit) and the selected tracker guide. Keep existing work in its original tracker. If unavailable, report the limitation and continue only independent work.
