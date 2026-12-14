@@ -1,6 +1,6 @@
 # Agent Kit
 
-First, read `$env:COMPUTERNAME` in PowerShell, look it up in [machines.md](docs/agents/machines.md) and read the matching profile. If unknown, ask the user to identify the machine and limit work to reading and discussion.
+First, read `$env:COMPUTERNAME` in PowerShell. Follow [machines.md](docs/agents/machines.md) to identify the machine in [the registry](config/machines.json) and read its profile. If the machine or profile is missing, ambiguous or inconsistent, explain why and limit work to reading and discussion.
 
 The root holds shared skills, settings and the development workflow. Before working on a case, read `cases/<case>/AGENTS.md` and check its `Case machine` against the profile. Follow [machines.md](docs/agents/machines.md) for new cases, mismatches and shared kit changes.
 
@@ -26,7 +26,7 @@ Before implementing a ticket, a spec or a kit change, read [implementation.md](d
 
 ### Issue tracker
 
-For any skill that reads or writes specs or tickets, follow the tracker guide linked from the machine profile. Existing work keeps its original tracker.
+For specs and tickets, follow the [tracker selection rules](docs/agents/machines.md#trackers-and-shared-kit) and the selected tracker guide. Existing work keeps its original tracker.
 
 ### Triage labels
 
