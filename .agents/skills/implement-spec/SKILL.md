@@ -37,7 +37,8 @@ Continue from the last completed step. Merged tickets are done. Inspect each pie
 3. Create the integration branch as [implementation.md](../../../docs/agents/implementation.md) step 2 describes. Follow the machine profile for whether and when to open a draft PR.
 
 4. Use a fresh **implementer subagent** for each frontier ticket, each in its own worktree on its own branch. Each implementer subagent:
-   - resets its worktree onto the integration branch tip before starting, and confirms HEAD matches it;
+   - on a new ticket, resets its worktree onto the integration branch tip before starting, and confirms HEAD matches it;
+   - on a ticket branch that already has work (review fixes in step 5, unfinished work from Resume), never resets: it merges the integration branch tip into the ticket branch instead, so the ticket's commits and uncommitted changes survive;
    - calls the Skill tool with `tdd` to build the ticket;
    - runs the [required checks](../../../docs/agents/implementation.md#checks) at each point listed there;
    - merges the integration branch tip into its own branch before reporting done.
