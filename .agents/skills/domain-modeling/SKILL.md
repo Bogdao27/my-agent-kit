@@ -9,9 +9,9 @@ Actively build and sharpen the project's domain model as you design. This is the
 
 ## File structure
 
-Follow `docs/agents/domain.md` when present. Read the root `GLOSSARY.md` and relevant ADRs in `docs/adr/`. For a case, also read its glossary and relevant ADRs under `cases/<case>/`. Identify the case by directory even if its glossary is missing. Ask if the scope is unclear.
+Follow `docs/agents/domain.md` to decide which glossaries and ADRs to read and where to record terms and decisions. If the guide is missing, use `GLOSSARY.md` and `docs/adr/` at the repository root.
 
-Resolve `GLOSSARY.md` and `docs/adr/` relative to the repository root for shared material or the selected case directory for case-specific material. Create missing files and directories only when recording the first term or decision.
+Ask if the scope is unclear. Create missing files and directories only when recording the first term or decision.
 
 ## During the session
 
