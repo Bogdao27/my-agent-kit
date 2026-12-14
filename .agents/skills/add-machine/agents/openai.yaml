@@ -1,0 +1,5 @@
+interface:
+  display_name: "Add Machine"
+  short_description: "Register a machine or update its computer name"
+policy:
+  allow_implicit_invocation: false
