@@ -1,12 +1,22 @@
 ---
 name: research
-description: Investigate a question against high-trust primary sources and capture the findings as a Markdown file in the repo. Use when the user wants a topic researched, docs or API facts gathered, or reading legwork delegated to a background agent.
+description: Investigate a question against high-trust primary sources and answer in the shape the question needs, from a chat answer to findings for a spec. Use when the user wants a topic researched, docs or API facts gathered, or reading legwork delegated to a background agent.
 ---
 
-Spin up a **background agent** to do the research, so you keep working while it reads. Start it with a fresh context window.
+Investigate the question against **primary sources** (official docs, source code, specs, first-party APIs), not a secondary write-up of them. Follow every claim back to the source that owns it, and cite that source beside the claim.
 
-Its job:
+Delegate to a **background agent** with a fresh context window when the reading is long enough to hold up other work, or when the user asks for it. Answer a quick question yourself.
 
-1. Investigate the question against **primary sources** (official docs, source code, specs, first-party APIs), not a secondary write-up of them. Follow every claim back to the source that owns it.
-2. Write the findings to a single Markdown file, citing each claim's source.
-3. Save it where the repo already keeps such notes; match the existing convention, and if there is none, put it somewhere sensible and say where.
+## Result
+
+Shape the result by the question:
+
+| Question | Result |
+| --- | --- |
+| Simple | An answer in chat |
+| Comparison | A table with a recommendation |
+| Complex investigation | A temporary report: one Markdown file in the system temp directory (`$env:TEMP`), with its full path given to the user |
+| For a spec | Findings folded into the spec draft |
+| Long-term decision | A proposed ADR, written with `domain-modeling` once the user agrees |
+
+Write a file into the repository only when the user agrees to it. Then save it where the repo already keeps such notes, matching the existing convention, and say where it went.

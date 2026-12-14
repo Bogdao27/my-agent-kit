@@ -1,0 +1,5 @@
+interface:
+  display_name: "Kit Guide"
+  short_description: "Suggest the next kit commands for this stage"
+policy:
+  allow_implicit_invocation: false

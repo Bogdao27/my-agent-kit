@@ -41,7 +41,7 @@ State what is out of scope. This prevents the agent from gold-plating or making 
 ```markdown
 ## Agent Brief
 
-**Category:** bug / enhancement
+**Category (optional):** bug / enhancement
 **Summary:** one-line description of what needs to happen
 
 **Current behavior:**
@@ -199,7 +199,6 @@ The function around line 150 has the issue.
 ```
 
 This is bad because:
-- No category
 - Vague description ("the triage thing is broken")
 - References file paths and line numbers that will go stale
 - No acceptance criteria
