@@ -94,6 +94,6 @@ What this ticket must leave alone or must not decide, and anything the implement
 
 </ticket-template>
 
-For local tickets, follow the [local tracker guide](../../../docs/agents/issue-tracker-local.md) and omit `## Зависимости` because `Blocked by:` already records the dependencies.
+For local tickets, follow the [local tracker guide](../../../docs/agents/issue-tracker-local.md). Start each ticket file with a `# <NN>: <Ticket title>` heading, then a `Status:` line and, when other tickets block it, a `Blocked by: NN, NN` line listing their numbers. Omit `## Зависимости` because `Blocked by:` already records the dependencies.
 
 Describe behaviour and interfaces rather than file paths or code snippets: those go stale fast. Exception: if a prototype produced a snippet that encodes a decision more precisely than prose can (state machine, reducer, schema, type shape), inline it and note briefly that it came from a prototype. Trim to the decision-rich parts, not a working demo, just the important bits.
