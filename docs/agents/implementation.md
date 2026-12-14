@@ -2,7 +2,7 @@
 
 Apply [machine and case rules](machines.md) first. Read the current profile for PR handling and the selected tracker guide for branch names, commit references and closure.
 
-For kit changes, see [local validation](validation.md) for the command, report and parsing limits.
+For kit changes, follow [kit validation](validation.md) for the local command and the `Test-Kit` CI check.
 
 ## Steps
 
