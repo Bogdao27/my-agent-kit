@@ -2,6 +2,8 @@
 
 Apply [machine and case rules](machines.md) first. Read the current profile for PR handling and the selected tracker guide for branch names, commit references and closure.
 
+For kit changes, see [local validation](validation.md) for the command, report and parsing limits.
+
 ## Steps
 
 1. **Start on the user's command.** For `/implement` or `/implement-spec`, fetch the ticket or spec and state its title. A `ready-for-agent` status alone never starts work. For a small kit change requested directly, use the user's request as the review brief and skip ticket operations.
