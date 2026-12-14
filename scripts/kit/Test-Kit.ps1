@@ -4,6 +4,7 @@ $SourceRoot = Split-Path (Split-Path $PSScriptRoot)
 $Checks = [ordered]@{
     Machines = 'Машины'
     Documents = 'Документы'
+    Skills = 'Skills'
     PowerShell = 'Скрипты PowerShell'
 }
 . "$PSScriptRoot/Files.ps1"
