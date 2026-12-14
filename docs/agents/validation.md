@@ -1,4 +1,4 @@
-# Local kit validation
+# Kit validation
 
 From the repository root in Windows PowerShell 5.1, run the following command before and after a kit change.
 
@@ -18,6 +18,14 @@ Read the Russian report by group. `ОК` means the group passed. Follow each err
 
 - `0` means all checks and tests ran and passed. Warnings are allowed.
 - `1` means an error, a failed test, an unavailable required check or a cleanup failure.
+
+## CI
+
+The [Kit workflow](../../.github/workflows/kit.yml) runs the separate-process command above in Windows PowerShell 5.1 on every pull request into `main`, drafts and case-only changes included, on every push to `main` and on manual dispatch. Its single check is named `Test-Kit`. It passes only when the command exits with `0`, and the log starts with the PowerShell version followed by the same Russian report.
+
+See the result in the PR checks, with `gh pr checks <pr>`, or with `gh run list --workflow kit.yml` and `gh run view <run> --log`. Renaming the job renames the check.
+
+CI checks the commit GitHub built, not local untracked edits, so run the command locally first. It does not lint the workflow itself, build cases or run online checks.
 
 ## Coverage
 

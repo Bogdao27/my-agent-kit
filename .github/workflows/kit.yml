@@ -1,0 +1,35 @@
+name: Kit
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kit-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test-kit:
+    name: Test-Kit
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run Test-Kit
+        shell: powershell
+        run: |
+          # The runner reads the log through a pipe as UTF-8. Switch the console code page
+          # of this job only, so Test-Kit's Russian report stays readable.
+          [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+          "PSVersion $($PSVersionTable.PSVersion) $($PSVersionTable.PSEdition)"
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\kit\Test-Kit.ps1
+          exit $LASTEXITCODE
