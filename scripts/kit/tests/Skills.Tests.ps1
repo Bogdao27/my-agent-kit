@@ -157,3 +157,10 @@ if (!$result.ExitCode -or $result.Report -notmatch 'interface.display_name' -or
     $result.Report -notmatch 'interface.short_description') {
     throw "Вложенные метаданные не заменяют поля interface. $($result.Report)"
 }
+
+Write-KitFixture $Root $md "---`nname:new`ndescription: Hello`n---"
+Write-KitFixture $Root $yaml $interface
+$result = Invoke-KitCheck $Root
+if (!$result.ExitCode -or $result.Report -notmatch 'SKILL.md.*name') {
+    throw "Строка без пробела после двоеточия не задаёт поле name. $($result.Report)"
+}

@@ -54,9 +54,9 @@ function Read-SkillFields($Path, $Fields, $Required, $Flag, $Default) {
             if (!$indent) { $indent = $spaces }
             if ($spaces -ne $indent) { continue }
         }
-        if ($entry -notmatch '^(["'']?)([\w-]+)\1 *:\s*(.*)$') { continue }
+        if ($entry -notmatch '^(["'']?)([\w-]+)\1 *:(.*)$') { continue }
         $key = $Matches[2]
-        $value = $Matches[3].Trim()
+        $raw = $Matches[3]
         if ($spaces) { $key = "$section.$key" }
         else { $section = $key }
         if ($key -cnotin ($Required + $sections + $Flag)) { continue }
@@ -65,6 +65,11 @@ function Read-SkillFields($Path, $Fields, $Required, $Flag, $Default) {
             continue
         }
         $seen[$key] = $i + 1
+        if ($raw -match '^\S') {
+            New-KitIssue $Path "Поле $key, строка $($i + 1). После двоеточия нужен пробел."
+            continue
+        }
+        $value = $raw.Trim()
         if ($key -cin $sections) {
             if ($value -and !$value.StartsWith('#')) {
                 New-KitIssue $Path "Для раздела $key нужны вложенные поля с отступом на отдельных строках."
