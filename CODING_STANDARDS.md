@@ -15,7 +15,7 @@ Each rule needs judgement.
 
 ## Checked by tools
 
-[Kit validation](docs/agents/validation.md) enforces these rules. Follow its report.
+These rules are separate from the ones above: [kit validation](docs/agents/validation.md) checks them mechanically. Follow its report.
 
 - PowerShell syntax, and UTF-8 with BOM for scripts containing Cyrillic: [PowerShell.ps1](scripts/kit/checks/PowerShell.ps1).
 - Valid JSON without duplicate keys in the machine registry, `case.json` and project Claude settings: [Json.ps1](scripts/kit/Json.ps1).

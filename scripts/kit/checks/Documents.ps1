@@ -14,6 +14,7 @@ function Get-KitDocument($Root) {
             switch ($entry.Substring($prefix.Length)) {
                 'GLOSSARY.md' { $entry }
                 'README.md' { $entry }
+                # The root file is listed above as required; a case file is optional.
                 'CODING_STANDARDS.md' { if ($prefix) { $entry } }
                 'docs' { Get-KitChildren $Root $entry -File -Recurse }
                 '.agents' {
