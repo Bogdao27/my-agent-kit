@@ -27,7 +27,11 @@ Write-KitFixture $Root $scriptPath 'if ('
 Assert-ClaudeError $valid 'link-skills.ps1.*синтаксис'
 
 . (Resolve-KitPath $SourceRoot 'scripts/kit/Claude.ps1')
-$reviewed = Read-KitLinkScript $SourceRoot
+try {
+    $reviewed = Read-KitLinkScript $SourceRoot
+} catch {
+    throw "Не удалось подготовить копию $scriptPath. $($_.Exception.Message)"
+}
 Write-KitFixture $Root $scriptPath $reviewed -Bom
 Write-KitFixture $Root $settings $valid
 $result = Invoke-KitCheck $Root
@@ -72,7 +76,8 @@ function Invoke-LinkCopy {
 }
 
 Invoke-LinkCopy
-if (Get-Item -LiteralPath $link -Force -ErrorAction SilentlyContinue) {
+$claude = [IO.DirectoryInfo]::new((Join-Path $project '.claude'))
+if ($claude.GetFileSystemInfos('skills').Length) {
     throw 'Без исходного каталога .agents/skills ссылка не должна создаваться.'
 }
 
