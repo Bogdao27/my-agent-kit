@@ -4,7 +4,7 @@ description: A relentless interview to sharpen a plan or design, which also reco
 disable-model-invocation: true
 ---
 
-Call the Skill tool twice, for "grilling" and "domain-modeling". `domain-modeling` decides which document each decision belongs in and where it lives.
+Load the `grilling` and `domain-modeling` skills. `domain-modeling` decides which document each decision belongs in and where it lives.
 
 1. **Record each section.** When a grilling section closes, write its agreed decisions before opening the next section. Done when every decision the user agreed in that section is in its document.
 

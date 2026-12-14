@@ -22,6 +22,7 @@ The user speaks Russian and is addressed informally (ты). If the user writes i
 
 - A skill, run automatically or by command, keeps the scope of the original request.
 - An explicit request in words to run a skill counts as its command, where the client supports that.
+- Kit documents write a skill's command as `/<name>`, the Claude Code form; in Codex the user types `$<name>`. Give the user commands in the form their client takes. To load a skill, use the client's own mechanism: the Skill tool in Claude Code, reading the skill's `SKILL.md` in Codex.
 - Offer `wayfinder` for a large unclear task, `retro` after a notable problem and `handoff` before a session change. Run them only after the user confirms; if the client cannot start one, ask the user to type its command.
 - Before exploring code or when a skill asks for `GLOSSARY.md`, follow [domain.md](docs/agents/domain.md) for kit and case glossaries and relevant ADRs.
 - Before writing or editing instructions or skills, use [writing-for-agents](.agents/skills/writing-for-agents/SKILL.md).

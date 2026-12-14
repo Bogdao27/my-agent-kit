@@ -16,7 +16,7 @@ Use these sections, in this order:
 3. **Decisions**: what was agreed in the conversation and is recorded nowhere else.
 4. **Open questions**: what is still undecided, and who decides it.
 5. **Changes and checks**: what changed, with commits, and the checks run with their results.
-6. **Next step**: the first thing the next agent should do, and which skills it should call the Skill tool for.
+6. **Next step**: the first thing the next agent should do, and which skills it should load.
 7. **Links**: specs, tickets, ADRs, PRs, commits and files the next agent needs.
 
 Reference content already captured in other artifacts (specs, plans, ADRs, issues, commits, diffs) by path or URL instead of copying it.

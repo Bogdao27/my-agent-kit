@@ -12,4 +12,4 @@ Implement one ticket inside the process of [implementation.md](../../../docs/age
 
 3. **Define done.** Turn the ticket's acceptance criteria and verification section into a checklist of observable conditions. Done when every acceptance criterion maps to a check you can run or read.
 
-4. **Build with `tdd`.** Call the Skill tool with `tdd`. Done when every item on the checklist holds and the required checks pass.
+4. **Build with `tdd`.** Load the `tdd` skill. Done when every item on the checklist holds and the required checks pass.
