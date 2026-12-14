@@ -22,6 +22,12 @@ if (!$result.ExitCode -or $result.Report -notmatch 'docs/adr/one.md.*\.\./AGENTS
     throw "Неверный регистр пути не обнаружен. $($result.Report)"
 }
 
+Write-KitFixture $Root 'docs/adr/one.md' '[Folder](../agents/guide.md/)'
+$result = Invoke-KitCheck $Root
+if (!$result.ExitCode -or $result.Report -notmatch 'docs/adr/one.md.*\.\./agents/guide.md/.*каталог') {
+    throw "Ссылка на каталог ведёт к обычному файлу. $($result.Report)"
+}
+
 Write-KitFixture $Root 'docs/adr/one.md' @'
 [Site](https://example.invalid/x) [Network](//server/share) [File](file:///outside)
 [Anchor](#here) [Example](../../cases/<case>/AGENTS.md) [Template]({name}/demo)

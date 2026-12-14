@@ -56,7 +56,10 @@ foreach ($document in Get-KitDocument $Root) {
     }
     foreach ($link in Get-KitMarkdownLink $text) {
         try {
-            [void](Resolve-KitPath $Root ($folder + $link.Path) -Exact)
+            $target = Resolve-KitPath $Root ($folder + $link.Path) -Exact
+            if ($link.Path -match '[/\\]$' -and ![IO.Directory]::Exists($target)) {
+                throw 'Ожидается каталог.'
+            }
         } catch {
             New-KitIssue "$document`:$($link.Line)" "Ссылка $($link.Target). $($_.Exception.Message)"
         }
