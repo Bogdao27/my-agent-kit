@@ -9,15 +9,21 @@ Write-KitFixture $Root 'docs/agents/guide.md' "[Folder](../adr/)`n[Decision](../
 Write-KitFixture $Root 'docs/adr/one.md' '# Decision'
 $template = '.github/pull_request_template.md'
 Write-KitFixture $Root $template '## Что изменилось [Guide](../docs/agents/guide.md)'
+# cases/two has no standards of its own and must still pass.
+$standards = 'CODING_STANDARDS.md'
+Write-KitFixture $Root $standards '[Checks](docs/agents/guide.md)'
+Write-KitFixture $Root "cases/one/$standards" "[Base](../../$standards)"
 $result = Invoke-KitCheck $Root
 if ($result.ExitCode) { throw "Корректные ссылки не прошли проверку. $($result.Report)" }
 
-[IO.File]::Delete((Join-Path $Root $template))
-$result = Invoke-KitCheck $Root
-if (!$result.ExitCode -or !$result.Report.Contains("Ошибка $template ")) {
-    throw "Не замечено отсутствие шаблона PR. $($result.Report)"
+foreach ($required in $template, $standards) {
+    [IO.File]::Delete((Join-Path $Root $required))
+    $result = Invoke-KitCheck $Root
+    if (!$result.ExitCode -or !$result.Report.Contains("Ошибка $required ")) {
+        throw "Не замечено отсутствие $required. $($result.Report)"
+    }
+    Write-KitFixture $Root $required '# Restored'
 }
-Write-KitFixture $Root $template '# Restored'
 
 [IO.File]::Delete((Join-Path $Root 'docs/adr/one.md'))
 $result = Invoke-KitCheck $Root
@@ -75,6 +81,7 @@ Write-KitFixture $Root 'docs/adr/one.md' '# Restored'
 
 $documents = @(
     'AGENTS.md', 'GLOSSARY.md', '.agents/skills/new/notes.md', '.github/pull_request_template.md',
+    'CODING_STANDARDS.md', 'cases/one/CODING_STANDARDS.md',
     'cases/one/AGENTS.md', 'cases/one/GLOSSARY.md', 'cases/two/docs/adr/two.md'
 )
 foreach ($document in $documents) {
