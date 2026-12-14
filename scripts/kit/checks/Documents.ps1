@@ -3,6 +3,8 @@
 . (Resolve-KitPath $SourceRoot 'scripts/kit/Markdown.ps1')
 
 function Get-KitDocument($Root) {
+    '.github/pull_request_template.md'
+    'CODING_STANDARDS.md'
     $prefixes = @('')
     foreach ($case in Get-KitCases $Root) { $prefixes += "$case/" }
     foreach ($prefix in $prefixes) {
@@ -12,6 +14,8 @@ function Get-KitDocument($Root) {
             switch ($entry.Substring($prefix.Length)) {
                 'GLOSSARY.md' { $entry }
                 'README.md' { $entry }
+                # The root file is listed above as required; a case file is optional.
+                'CODING_STANDARDS.md' { if ($prefix) { $entry } }
                 'docs' { Get-KitChildren $Root $entry -File -Recurse }
                 '.agents' {
                     if ((Get-KitChildren $Root $entry -Directory) -contains "$entry/skills") {

@@ -6,6 +6,8 @@ foreach ($prefix in '', 'cases/build/') {
     Write-KitFixture $Root "${prefix}CLAUDE.md" '@AGENTS.md'
     Write-KitFixture $Root "${prefix}GLOSSARY.md" '# Terms'
 }
+Write-KitFixture $Root '.github/pull_request_template.md' '## Что изменилось'
+Write-KitFixture $Root 'CODING_STANDARDS.md' '# Coding standards'
 Write-KitFixture $Root 'scripts/example.ps1' '42'
 Write-KitFixture $Root '.claude/settings.json' @'
 {"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/link-skills.ps1\""}]}]}}
