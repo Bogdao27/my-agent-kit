@@ -16,4 +16,8 @@ disable-model-invocation: true
    - Write `CLAUDE.md` with `@AGENTS.md` on its own line.
    - Create `docs/agents/` and `docs/adr/` with an empty `.gitkeep` in each so both survive checkout.
 
-5. **Verify and connect.** Run [kit validation](../../../docs/agents/validation.md) and check the new directory contents. Once they pass, follow the selected tracker guide. On GitHub verify the repository and ensure the case label exists, creating it only if missing. In a dry run, simulate tracker writes. Local tracking needs no files until the first spec or ticket. Report the case path, machine key, tracker, check results and any unfinished setup.
+5. **Verify and connect.** Run [kit validation](../../../docs/agents/validation.md) and check the new directory contents. Once they pass, follow the selected tracker guide. In a dry run, simulate tracker writes.
+   - On GitHub verify the repository, create the case label only if missing and confirm it is active (`gh api` returns the label with `"archived_at": null`). If archived or unverifiable, leave it unchanged and report tracker setup as unfinished.
+   - Local tracking needs no files until the first spec or ticket.
+
+   Report the case path, machine key, tracker, check results and any unfinished setup.

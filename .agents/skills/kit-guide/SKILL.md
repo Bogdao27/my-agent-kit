@@ -67,6 +67,7 @@ Stages 1–3 build on one another, so keep them in one session where possible. `
 ## Availability
 
 - **Launch mode.** Names prefixed with `/` here require an explicit request. Present unprefixed skills as steps the agent can select automatically for the stated purpose. For commands the user can type, follow the [client syntax](../../../AGENTS.md#agent-skills).
+- **Local Claude Code terminal.** When suggesting `resume` or `status`, warn that the kit's `/resume` and `/status` [replace the built-in commands](https://code.claude.com/docs/en/skills). To reopen a previous conversation, suggest [`/continue`](https://code.claude.com/docs/en/commands).
 - **Machine.** Check each step against the machine profile and the selected tracker guide. Block only steps that require an unavailable tool or tracker. Local tracking works without `gh`.
 - **Case.** While a case's assignment is invalid or differs from the current machine without permission, suggest only reading and discussion. For installation or rollback, identify any steps the case reserves for the user.
 - **Stage.** Each command needs its input: `/to-tickets` a spec or settled plan, `/implement` a ticket whose blockers are resolved, `/implement-spec` a spec with tickets. Suggest a finished stage again only when the user wants to redo it.
