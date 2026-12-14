@@ -1,0 +1,5 @@
+interface:
+  display_name: "Rollback"
+  short_description: "Restore a case program from a selected backup"
+policy:
+  allow_implicit_invocation: false
