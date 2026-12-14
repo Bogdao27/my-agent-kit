@@ -2,7 +2,7 @@
 
 First, read `$env:COMPUTERNAME` in PowerShell. Follow [machines.md](docs/agents/machines.md) to identify the machine in [the registry](config/machines.json) and read its profile. If the machine or profile is missing, ambiguous or inconsistent, explain why and limit work to reading and discussion.
 
-The root holds shared skills, settings and the development workflow. Before working on a case, read `cases/<case>/AGENTS.md` and check its `Case machine` against the profile. Follow [machines.md](docs/agents/machines.md) for new cases, mismatches and shared kit changes.
+The root holds shared skills, settings and the development workflow. Before working on an existing case, read `cases/<case>/AGENTS.md` and compare `machine` in `cases/<case>/case.json` with the current machine key. Follow the [case rules](docs/agents/machines.md#cases) for new cases, invalid assignments, mismatches and shared kit changes.
 
 ## Language
 

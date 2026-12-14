@@ -13,9 +13,14 @@ For an unknown computer, ask whether the machine is new or renamed. Propose a se
 
 ## Cases
 
-- For a new case on either machine, record `Case machine: <Machine>` in `cases/<case>/AGENTS.md` using the current machine key. Create `cases/<case>/GLOSSARY.md` for the case's vocabulary.
-- For an existing case, compare its declared machine with the current one before creating a branch, editing files, working in the tracker or deploying. If the declaration is missing, unrecognised or different, read and discuss only. Ask the user before going further. Permission for a specific edit leaves the case machine and tracker unchanged.
-- A shared kit change may update case instructions across machines only to reflect common rules. Case code, business rules, tickets and deployment stay subject to the case check.
+For a new case, create `cases/<case>/case.json` with `{"machine": "<key>"}`, replacing `<key>` with the current machine key. Create `cases/<case>/GLOSSARY.md` for the case's vocabulary.
+
+For an existing case, check `machine` in its `case.json` before creating a branch, editing files, working in the tracker or deploying.
+
+- If the file or field is missing, malformed or ambiguous, or the value is not a registered machine key, explain the problem and ask for clarification. Only read and discuss the case until resolved. Never infer an assignment.
+- If the key differs from the current machine key, explain the mismatch and ask permission for the specific action. Until approved, only read and discuss the case. Approval leaves the assignment, tracker and current profile restrictions unchanged.
+
+A shared kit change across machines may update common case instructions and migrate the existing assignment unchanged. Case code, business rules, data, tickets and deployment still require the case check.
 
 ## Trackers and shared kit
 
