@@ -1,0 +1,5 @@
+interface:
+  display_name: "Add Case"
+  short_description: "Set up a case on the current machine"
+policy:
+  allow_implicit_invocation: false
