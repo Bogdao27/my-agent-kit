@@ -6,7 +6,7 @@ Use the [local Markdown tracker](../issue-tracker-local.md) for specs and ticket
 
 Skip draft PR creation, including under `/implement-spec`. After review and the local status commit for tracked work, push the branch. Give the user a compare link (`https://github.com/Bogdao27/my-agent-kit/compare/main...<branch>?expand=1`), a Russian title and the complete PR body.
 
-The user opens and merges the PR in the browser. Wait for the user to report the merge, then follow [implementation.md](../implementation.md) for verification and cleanup. Never merge locally or push `main`.
+The user opens and merges the PR in the browser. Under [main protection](../main-protection.md) the browser offers only Merge commit, and merging requires a passing `Test-Kit` check. Wait for the user to report the merge, then follow [implementation.md](../implementation.md) for verification and cleanup. Never merge locally or push `main`.
 
 ## Offline .NET toolchain
 
