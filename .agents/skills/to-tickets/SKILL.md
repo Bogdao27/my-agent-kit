@@ -94,6 +94,6 @@ What this ticket must leave alone or must not decide, and anything the implement
 
 </ticket-template>
 
-A local ticket file starts with a `# <NN>: <Ticket title>` heading followed by the `Status:` and `Blocked by:` lines the local tracker guide reads; its blockers live in `Blocked by:` instead of `## Зависимости`.
+For local tickets, follow the [local tracker guide](../../../docs/agents/issue-tracker-local.md) and omit `## Зависимости` because `Blocked by:` already records the dependencies.
 
 Describe behaviour and interfaces rather than file paths or code snippets: those go stale fast. Exception: if a prototype produced a snippet that encodes a decision more precisely than prose can (state machine, reducer, schema, type shape), inline it and note briefly that it came from a prototype. Trim to the decision-rich parts, not a working demo, just the important bits.

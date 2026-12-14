@@ -12,7 +12,7 @@ Four-axis review of the changes since a fixed point the user supplies:
 | **Reliability** | Could it cause bugs, lose data or break existing behaviour? |
 | **Tests** | Are the important scenarios covered? |
 
-Each axis runs as its own **parallel sub-agent** so the axes don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
+Give each axis its own sub-agent with a fresh context window to keep the reports independent.
 
 The review ends at the report. Fixes follow [implementation.md](../../../docs/agents/implementation.md) step 4, and only when the request includes them.
 
@@ -37,7 +37,7 @@ Whatever the user said is the fixed point (a commit SHA, branch name, tag, `main
 
 The diff is `git diff --merge-base <fixed-point>` plus the untracked files (`git ls-files --others --exclude-standard`). List the commits with `git log <fixed-point>..HEAD --oneline`.
 
-Before going further, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty. A bad ref or empty diff should fail here, not inside four parallel sub-agents.
+Before starting any sub-agent, confirm the fixed point resolves (`git rev-parse <fixed-point>`) and the diff is non-empty.
 
 ### 2. Identify the spec source
 
@@ -72,9 +72,9 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 - **Middle Man**: a class or function that mostly just delegates onward. → cut it, call the real target direct.
 - **Refused Bequest**: a subclass or implementer that ignores or overrides most of what it inherits. → drop the inheritance, use composition.
 
-### 4. Spawn the four sub-agents in parallel
+### 4. Run the four review axes
 
-Issue all four sub-agent calls together, in the foreground, and aggregate the reports they return. Every prompt includes:
+Run as many axes in parallel as the user and calling workflow allow. Count other active sub-agents toward the limit and start queued axes as slots open. Collect all requested reports before aggregating them. Every prompt includes:
 
 - Both diff commands and the commit list.
 - The axis brief below.

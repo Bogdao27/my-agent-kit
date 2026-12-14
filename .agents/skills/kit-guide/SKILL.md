@@ -60,6 +60,6 @@ Stages 1–3 build on one another, so keep them in one session where possible. `
 ## Availability
 
 - **Launch mode.** A command written with `/` runs only when the user types it or asks for it in words. The agent picks `research`, `prototype`, `grilling`, `code-review`, `pr`, `tdd`, `diagnosing-bugs` and the reference skills itself when the task needs them, so present those as steps the agent takes, which the user may also request.
-- **Machine.** Follow the profile. When the tracker or `gh` is unavailable, name the commands that need it (`/to-spec`, `/to-tickets`, `/triage`, `/wayfinder`, `/implement`, `/implement-spec`) as blocked until access returns.
+- **Machine.** Check each step against the machine profile and the selected tracker guide. Block only steps that require an unavailable tool or tracker. Local tracking works without `gh`.
 - **Case.** While a case's assignment is invalid or differs from the current machine without permission, suggest only reading and discussion, such as `research`, `/grill-me` and `/wait-what`.
 - **Stage.** Each command needs its input: `/to-tickets` a spec or settled plan, `/implement` a ticket whose blockers are resolved, `/implement-spec` a spec with tickets. Suggest a finished stage again only when the user wants to redo it.
