@@ -10,18 +10,17 @@ Write-KitFixture $Root 'cases/new/CLAUDE.md' '@AGENTS.md'
 Write-KitFixture $Root 'cases/new/GLOSSARY.md' '# Terms'
 
 $path = 'cases/new/case.json'
-Write-KitFixture $Root $path '{"machine":"LBA"}'
-$result = Invoke-KitCheck $Root
-if (!$result.ExitCode -or $result.Report -notmatch 'cases/new/case\.json.*machine.*LBA') {
-    throw "Не показана опечатка в назначении кейса. $($result.Report)"
-}
-
 function Assert-CaseError($Expected) {
     $result = Invoke-KitCheck $Root
     if (!$result.ExitCode -or $result.Report -notmatch "cases/new/case\.json.*$Expected") {
         throw "Ожидалась ошибка «$Expected» в $path. $($result.Report)"
     }
 }
+
+Write-KitFixture $Root $path '{"machine":"LBA"}'
+Assert-CaseError 'machine.*LBA'
+Write-KitFixture $Root $path '{"machine":"lab"}'
+Assert-CaseError 'machine.*lab'
 
 [IO.File]::Delete((Join-Path $Root $path))
 Assert-CaseError 'не найден'
@@ -51,10 +50,12 @@ foreach ($document in 'GLOSSARY.md', 'cases/new/AGENTS.md', 'cases/new/CLAUDE.md
     Write-KitFixture $Root $document $text
 }
 
+Write-KitFixture $Root 'cases/other/case.json' '{"machine":null}'
 Write-KitFixture $Root 'config/machines.json' '{'
 [IO.File]::Delete((Join-Path $Root 'cases/new/GLOSSARY.md'))
 $result = Invoke-KitCheck $Root
 if (!$result.ExitCode -or $result.Report -notmatch 'config/machines\.json.*свер' -or
+    $result.Report -notmatch 'cases/other/case\.json.*machine' -or
     $result.Report -notmatch 'cases/new/GLOSSARY\.md') {
     throw "Сбой реестра должен объяснять пропуск сверки и не скрывать отсутствие словаря. $($result.Report)"
 }
