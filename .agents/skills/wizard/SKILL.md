@@ -1,44 +1,65 @@
 ---
 name: wizard
-description: Generate an interactive bash wizard that walks a human through steps only they can perform. Use when provisioning infrastructure, setting up credentials or CI secrets, walking an unfamiliar third-party dashboard, or running a one-off migration or cutover. Don't invoke this for steps the agent can perform itself.
+description: "Generate a Windows PowerShell wizard that walks you through the steps only you can perform."
+disable-model-invocation: true
 ---
 
 # Wizard
 
-A **wizard** is a bash script that walks a human, step by step, through a manual procedure that's tedious to do by hand and tedious to re-explain to an AI every time. It opens each URL, says exactly what to click and copy, captures the values, writes them where they belong (`.env`, GitHub secrets), confirms at every stage, and shows how many stages are left. It might configure third-party services, run a one-off migration, or move the project from one state to another.
+A **wizard** is a Windows PowerShell 5.1 script that walks the user, stage by stage, through the part of a procedure only a human can do: signing in to a third-party dashboard, creating a credential, confirming a one-off migration or cutover. It opens each URL, says exactly what to click and copy, captures the values, writes them where they belong (`.env`, GitHub secrets), checks every stage's result and shows how many stages remain.
 
-The delightful UX is already solved by [template.sh](template.sh): stage-by-stage progress, confirmation gates, cross-platform URL opening (including WSL), hidden secret entry, idempotent `.env` upserts, `gh secret`/`gh variable` writes, and a closing summary. **Your job is only to scope the procedure and author its stages.** The library above the `STAGES` marker is identical in every wizard; that consistency is the point: never hand-edit it.
+[template.ps1](template.ps1) already holds the UX: stage progress, a **check** after every stage, retry on a failed check, hidden secret entry, atomic `.env` upserts, `gh secret` and `gh variable` writes with a manual fallback, resume after an interruption and a closing summary. It needs no modules beyond Windows PowerShell 5.1. **Your job is to scope the procedure, do the automatable part yourself and author only the human stages.** Leave the library above the `STAGES` marker as it is.
 
-A wizard is ephemeral by default: built for one run, saved to a scratch or `scripts/` path, deleted when the job's done. Commit it only when the user wants a repeatable setup path that should live in the repo.
+A wizard is ephemeral by default: create it in a new folder under `$env:TEMP` and delete it when the job is done. Commit it only when the user wants a repeatable setup path in the repository.
 
 ## Process
 
 ### 1. Scope the procedure
 
-Work out every manual step the human must take and every value that gets captured along the way. Read the repo first, don't ask cold:
+Read the repository before asking:
 
-- For setup: `.env`, `.env.example`, `.env.*`, `README`, `docker-compose*`, framework config, and `.github/workflows/*` (every `secrets.*` / `vars.*` reference is a value the wizard must produce).
-- For a migration or transition: the current state, the target state, and the irreversible actions between them.
+- For setup: `.env`, `.env.example`, `README`, framework config and `.github/workflows/*`, where every `secrets.*` and `vars.*` reference is a value the procedure must produce.
+- For a migration or transition: the current state, the target state and the irreversible actions between them.
 
-Then show the user the ordered list of stages and the values each produces, and confirm: they may add, drop, or reorder.
+Give every step an owner. An **agent step** is one you can do with your own tools within the request's scope and the machine profile: commands, files, APIs. A **human step** needs the user's account, hands or judgement. Show the user the agent steps you will run and the ordered human stages with the values each produces, and confirm.
 
-**Done when:** every stage is named in order, and for each captured value you know (a) where the human gets it, (b) where it's written (`.env`, a GitHub secret, both, or nowhere; some stages are pure actions), and (c) whether it's secret (hidden entry) or public.
+**Done when:** every step has an owner, and for each captured value you know (a) where the user gets it, (b) where it is written (`.env`, a GitHub secret, both or nowhere) and (c) whether it is secret.
 
-### 2. Map each stage's journey
+### 2. Run the agent steps
 
-For each stage, write the precise path a human follows: which URL to open, what to do there, where a value is shown, which variable it fills: e.g. "Dashboard → Developers → API keys → Reveal test key → copy". Where you don't actually know the current UI or the exact command, say so and ask the user or check the docs: never invent steps that may not exist.
+Run the confirmed agent steps yourself and check each result. Report a step that fails instead of moving it into the wizard silently.
 
-**Done when:** every stage traces to concrete instructions a stranger could follow.
+**Done when:** every agent step has run and its result is checked, or its failure is reported.
 
-### 3. Author the wizard
+### 3. Map each human stage
 
-Copy `template.sh` to the target path. Replace the example stage with one `stage` per step, in dependency order. Use the library helpers: `stage`, `say`/`step`, `open_url`, `ask`/`ask_secret`, `write_env`, `set_secret`/`set_var`, `pause`/`confirm`. Set `TOTAL_STAGES` to the number of stages you wrote.
+For each stage, write the path a stranger could follow: the URL, what to do there, where the value appears and which variable it fills, e.g. "Dashboard → Developers → API keys → Reveal test key → copy". Where you don't know the current UI or command, check the docs or ask the user: write only steps you can confirm.
 
-Hold the bar the template sets: open the URL before asking for its value, use `ask_secret` for anything secret, `write_env` every persisted value, `set_secret` only the values CI actually needs, and `confirm` before any irreversible action. Each `stage` clears the screen so only the current step is visible: keep a stage to one focused task so nothing the human needs scrolls away. Don't touch the library above the marker.
+Give each stage a **check** of its result. Prefer an automatic one: a value's format, a file, `gh secret list`, a service's response. Use a question about what the user sees only when nothing can be checked automatically.
 
-### 4. Verify and hand off
+**Done when:** every stage has concrete instructions and a check.
 
-- `bash -n <script>`; run `shellcheck` if available.
-- `chmod +x <script>`.
-- Don't run it end-to-end yourself: it opens browsers and blocks on human input. Trace it statically instead: every value from step 1 is captured and lands where step 1 said, and every `set_secret` name exactly matches a `secrets.*` reference in CI.
-- Tell the user how to run it. If it's a repeatable setup path, commit it and link it from the README so the next person runs the script instead of asking an AI.
+### 4. Author the wizard
+
+Copy `template.ps1` to the target path and replace the example stages: one entry per human stage, in dependency order, each with a unique `Name`, a `Body` and a `Check`. Use the library helpers: `Write-Instruction`, `Write-Action`, `Write-Note`, `Open-Url`, `Read-Value`, `Read-Secret`, `Set-EnvValue`, `Set-RepoSecret`, `Set-RepoVariable`, `Wait-Human` and `Confirm-Action`.
+
+Hold the bar the template sets:
+
+- Open the URL before asking for its value. Keep a stage to one focused task, since each stage clears the screen.
+- A rerun after an interruption repeats the unfinished stage, so make every `Body` safe to repeat.
+- Use `Confirm-Action` before any irreversible action.
+- **Secrets** reach the script only as the user's input at run time, through `Read-Secret`. Keep secret values out of the script, its arguments, reports and chat. Set a GitHub secret only for values CI actually needs. Before a stage writes `.env`, confirm that Git ignores it.
+- Save the script as UTF-8 with BOM when it contains Cyrillic.
+
+### 5. Verify and hand off
+
+- Parse the script and expect no errors:
+
+  ```powershell
+  $errors = $null
+  [void][System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$null, [ref]$errors)
+  $errors
+  ```
+
+- Leave the end-to-end run to the user: it opens browsers and waits for human input. Trace it statically instead: every value from step 1 is captured and lands where step 1 said, every `Set-RepoSecret` name matches a `secrets.*` reference in CI and every stage has a check.
+- Tell the user how to run it: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File <path>`. After an interruption, the same command continues from the unfinished stage; `-Restart` starts over. For a repeatable setup path, commit it and link it from the README.
