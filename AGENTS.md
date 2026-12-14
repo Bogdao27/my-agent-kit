@@ -1,8 +1,8 @@
 # Agent Kit
 
-First, read `$env:COMPUTERNAME` in PowerShell, look it up in [machines.md](docs/agents/machines.md) and read the matching profile. If unknown, ask the user to identify the machine and limit work to reading and discussion.
+1. Read `$env:COMPUTERNAME` in PowerShell. Follow [machines.md](docs/agents/machines.md) to identify the machine in [the registry](config/machines.json) and read its profile. If the machine, registry or profile is missing, ambiguous or inconsistent, explain why and limit work to reading and discussion.
 
-The root holds shared skills, settings and the development workflow. Before working on a case, read `cases/<case>/AGENTS.md` and check its `Case machine` against the profile. Follow [machines.md](docs/agents/machines.md) for new cases, mismatches and shared kit changes.
+2. Follow the [case rules](docs/agents/machines.md#cases) for new and existing cases and shared kit changes. Before working on an existing case, read `cases/<case>/AGENTS.md` and compare `machine` in `cases/<case>/case.json` with the current machine key. If the assignment is invalid, ask for clarification. If the keys differ, ask permission for the specific action. In either case, explain the restriction and only read and discuss the case until resolved.
 
 ## Language
 
@@ -18,20 +18,10 @@ The user speaks Russian and is addressed informally (ты). If the user writes i
 - In multi-stage work, report briefly: what you start with, what changed, how it ended.
 - When you need a decision from the user, collect the questions at the end and explain what depends on each.
 
-## Implementation
-
-Before implementing a ticket, a spec or a kit change, read [implementation.md](docs/agents/implementation.md) for branches, commits, review, pull requests and merging.
-
 ## Agent skills
 
-### Issue tracker
-
-For any skill that reads or writes specs or tickets, follow the tracker guide linked from the machine profile. Existing work keeps its original tracker.
-
-### Triage labels
-
-Default five roles: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
-
-### Domain docs
-
-Use [GLOSSARY-MAP.md](GLOSSARY-MAP.md) for kit and case vocabulary. See [domain.md](docs/agents/domain.md) for glossaries and ADRs.
+- Before exploring code or when a skill asks for `GLOSSARY.md`, follow [domain.md](docs/agents/domain.md) for kit and case glossaries and relevant ADRs.
+- Before writing or editing instructions or skills, use [writing-for-agents](.agents/skills/writing-for-agents/SKILL.md).
+- For specs and tickets, follow the [tracker selection rules](docs/agents/machines.md#trackers-and-shared-kit) and the selected tracker guide. Keep existing work in its original tracker. If unavailable, report the limitation and continue only independent work.
+- When triaging issues, use the [current roles](docs/agents/triage-labels.md).
+- Read [implementation.md](docs/agents/implementation.md) before implementing a ticket, spec or kit change, resuming a review, completing a PR or cleaning up after a merge.

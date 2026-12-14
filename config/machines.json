@@ -1,0 +1,14 @@
+{
+  "machines": {
+    "HOME-PC": {
+      "computer_name": "DESKTOP-8R9BCBV",
+      "profile": "docs/agents/machines/home-pc.md",
+      "tracker": "github"
+    },
+    "TECH-OPR": {
+      "computer_name": "TECH-OPR",
+      "profile": "docs/agents/machines/tech-opr.md",
+      "tracker": "local"
+    }
+  }
+}

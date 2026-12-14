@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Setup Matt Pocock's Skills
 
-If `docs/agents/machines.md` exists, the kit already routes skills through machine profiles. Read that file and the matching profile, then report the configured tracker and stop before the single-tracker setup below. For requested configuration changes, update the relevant profile or linked guide.
+If `docs/agents/machines.md` exists, skip the single-tracker setup below. Follow that guide to read the machine registry and matching profile. If selection fails, report the reason and stop. Otherwise report the configured tracker. For requested tracker changes, update the registry entry and keep the profile and linked guide aligned.
 
 Scaffold the per-repo configuration that the engineering skills assume:
 
@@ -24,8 +24,7 @@ Look at the current repo to understand its starting state. Read whatever exists;
 
 - `git remote -v` and `.git/config`: is this a GitHub repo? Which one?
 - `AGENTS.md` and `CLAUDE.md` at the repo root: does either exist? Is there already an `## Agent skills` section in either?
-- `GLOSSARY.md` and `GLOSSARY-MAP.md` at the repo root, and the legacy `CONTEXT.md` / `CONTEXT-MAP.md`. If a legacy file exists, offer to `git mv` it to its `GLOSSARY` name and rewrite those names in `docs/agents/domain.md`.
-- `docs/adr/` and any `src/*/docs/adr/` directories
+- `GLOSSARY.md` and `docs/adr/` at the root and in case directories under `cases/`. Identify cases by directory even when a glossary is missing. For a legacy `CONTEXT.md`, offer to rename it to `GLOSSARY.md` in place and update references.
 - `docs/agents/`: does this skill's prior output already exist?
 - `.scratch/`: a sign that a local-markdown issue tracker convention is already in use
 - Is the `triage` skill installed? (a `triage` skill folder alongside this one, or `triage` in your available skills.) This decides whether Section B runs at all.
@@ -35,7 +34,7 @@ Look at the current repo to understand its starting state. Read whatever exists;
 
 Summarise what's present and what's missing. Then take the sections in order. One section, one answer, then the next.
 
-Lead each section with the recommended answer so the user can accept it in a word. Give a one-line explainer only when the choice genuinely branches; skip the section entirely when exploration already settled it (Section B when `triage` isn't installed, Section C when there's only one bounded context).
+Lead each section with the recommended answer so the user can accept it in a word. Give a one-line explainer only when the choice genuinely branches; skip the section entirely when exploration already settled it (Section B when `triage` isn't installed, Section C when the directory layout is clear).
 
 **Section A: Issue tracker.**
 
@@ -60,9 +59,7 @@ If it is installed, ask exactly one question:
 
 The defaults are the five canonical roles, each label string equal to its name: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. On **yes**, write them as-is. Only if the user says no, usually because their tracker already uses other names (e.g. `bug:triage` for `needs-triage`), collect the overrides so `triage` applies existing labels instead of creating duplicates.
 
-**Section C: Domain docs.** Default to **single-context** (one `GLOSSARY.md` + `docs/adr/` at the repo root). This fits almost every repo; write it without asking.
-
-Offer **multi-context** (a root `GLOSSARY-MAP.md` pointing to per-context `GLOSSARY.md` files) only when exploration found several bounded contexts. Then confirm which layout they want.
+**Section C: Domain docs.** Use `GLOSSARY.md` and `docs/adr/` at the root for shared material and under `cases/<case>/` for each case. If the repo groups contexts in other directories, confirm the directory pattern and adapt the template to it.
 
 ### 3. Confirm and edit
 
@@ -100,7 +97,7 @@ The block:
 
 ### Domain docs
 
-[one-line summary of layout: "single-context" or "multi-context"]. See `docs/agents/domain.md`.
+Before exploring code, follow `docs/agents/domain.md` to read shared and local glossaries and relevant ADRs.
 ```
 
 On GitLab, end the `### Issue tracker` summary with: "Write merge request (MR) descriptions with the `pr` skill."

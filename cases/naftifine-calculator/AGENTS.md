@@ -1,13 +1,11 @@
 # Naftifine calculator
 
-Case machine: TECH-OPR
-
 A Windows desktop program that turns a planned **Composition** and a **Series mass** into **Weighed amounts** for a Series of naftifine gel.
 
 - Vocabulary: [GLOSSARY.md](./GLOSSARY.md). Use its terms in code, tests and issues.
 - Decisions and rejected options: [docs/adr/](./docs/adr/).
 - Agreed design, current state and next steps: [HANDOFF.md](./HANDOFF.md). Read it first when you resume the work.
-- On the case machine, use the [TECH-OPR profile](../../docs/agents/machines/tech-opr.md) for the tracker and offline .NET commands. The feature slug is `naftifine-calculator`.
+- On the case machine, use its machine profile for the tracker and offline .NET commands. The feature slug is `naftifine-calculator`.
 
 ## Language
 
@@ -36,7 +34,7 @@ C# WPF on .NET 10, using only what ships with the SDK (ADR-0003). Source lives u
 
 Verify every change before calling it done, with the step for each layer it touches. The user's installed copy in the target folder and the desktop shortcut stay out of reach: you verify on build output and scratch folders, and the user runs the real deploy.
 
-1. **Tests** (any change to the calculator). From this folder, restore offline per the TECH-OPR profile, then `dotnet test --no-restore`. Done when every test passes and the build reports 0 warnings.
+1. **Tests** (any change to the calculator). From this folder, restore offline per the case machine's profile, then `dotnet test --no-restore`. Done when every test passes and the build reports 0 warnings.
 2. **Window** (any App change, and Core changes that alter what the window shows). Run `src\NaftifineCalculator.App\bin\Debug\net10.0-windows\NaftifineCalculator.exe`; it seeds its own `catalog.json` next to itself. Ask the user to close their installed calculator first: single instance uses fixed names (`SingleInstance.cs`), so a dev build started beside it only brings the installed window forward and exits. Drive the window through UI Automation from Windows PowerShell (`UIAutomationClient`); controls are found by their Russian names, and the Series mass box has the AutomationId `SeriesMassBox`. Done when the reference series gives the expected weighed amounts:
    - Series 301226, Series mass 100 g, `Хитозан` 4 %, `HCl, 5-% раствор`, `Вода очищенная`.
    - Хитозан 4,00 g; acid 22,92 g «по хитозану», broken down into 3,18 g HCl 36 % and 19,74 g water; water 73,08 g «до 100 %»; «Итого» 100,00.
