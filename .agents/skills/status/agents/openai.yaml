@@ -1,0 +1,5 @@
+interface:
+  display_name: "Status"
+  short_description: "Report current progress and blockers on request"
+policy:
+  allow_implicit_invocation: true
