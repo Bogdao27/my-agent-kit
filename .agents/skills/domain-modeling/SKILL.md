@@ -9,35 +9,9 @@ Actively build and sharpen the project's domain model as you design. This is the
 
 ## File structure
 
-Most repos have a single [bounded context](https://martinfowler.com/bliki/BoundedContext.html), in the DDD sense:
+Follow `docs/agents/domain.md` when present. Read the root `GLOSSARY.md` and relevant ADRs in `docs/adr/`. For a case, also read its glossary and relevant ADRs under `cases/<case>/`. Identify the case by directory even if its glossary is missing. Ask if the scope is unclear.
 
-```
-/
-├── GLOSSARY.md
-├── docs/
-│   └── adr/
-│       ├── 0001-event-sourced-orders.md
-│       └── 0002-postgres-for-write-model.md
-└── src/
-```
-
-If a `GLOSSARY-MAP.md` exists at the root, the repo has multiple contexts. The map points to where each one lives:
-
-```
-/
-├── GLOSSARY-MAP.md
-├── docs/
-│   └── adr/                          ← system-wide decisions
-├── src/
-│   ├── ordering/
-│   │   ├── GLOSSARY.md
-│   │   └── docs/adr/                 ← context-specific decisions
-│   └── billing/
-│       ├── GLOSSARY.md
-│       └── docs/adr/
-```
-
-Create files lazily: only when you have something to write. If no `GLOSSARY.md` exists, create one when the first term is resolved. If no `docs/adr/` exists, create it when the first ADR is needed.
+Resolve `GLOSSARY.md` and `docs/adr/` relative to the repository root for shared material or the selected case directory for case-specific material. Create missing files and directories only when recording the first term or decision.
 
 ## During the session
 

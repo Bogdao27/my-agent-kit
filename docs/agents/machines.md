@@ -11,7 +11,7 @@ If the name is missing or unknown, ask whether this is a renamed machine or a ne
 
 ## Cases
 
-- For a new case on either machine, record `Case machine: <Machine>` in `cases/<case>/AGENTS.md` using the current table's Machine column. Add the glossary to [the map](../../GLOSSARY-MAP.md).
+- For a new case on either machine, record `Case machine: <Machine>` in `cases/<case>/AGENTS.md` using the current table's Machine column. Create `cases/<case>/GLOSSARY.md` for the case's vocabulary.
 - For an existing case, compare its declared machine with the current one before creating a branch, editing files, working in the tracker or deploying. If the declaration is missing, unrecognised or different, read and discuss only. Ask the user before going further. Permission for a specific edit leaves the case machine and tracker unchanged.
 - A shared kit change may update case instructions across machines only to reflect common rules. Case code, business rules, tickets and deployment stay subject to the case check.
 

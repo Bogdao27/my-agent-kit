@@ -1,35 +1,15 @@
 # Domain Docs
 
-How the engineering skills should consume this repo's domain documentation when exploring the codebase.
+## Before exploring code
 
-## Before exploring, read these
+1. Read [the kit glossary](../../GLOSSARY.md) and relevant decisions in [docs/adr/](../adr/).
+2. For case work, identify the case by its directory under `cases/`. Also read `cases/<case>/GLOSSARY.md` and relevant decisions in `cases/<case>/docs/adr/`. Use only the cases in scope.
 
-- **[GLOSSARY-MAP.md](../../GLOSSARY-MAP.md)** points to the shared kit glossary and one glossary per case. Read each one relevant to the topic.
-- **`docs/adr/`**: read system-wide ADRs that touch the area you're about to work in. Also check `cases/<case>/docs/adr/` for case-scoped decisions.
-
-If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
-
-## File structure
-
-This repo is multi-context: each case has its own glossary. Cases live in `cases/`, the root holds `GLOSSARY-MAP.md`.
-
-```
-/
-├── GLOSSARY-MAP.md                    ← map of glossaries
-├── GLOSSARY.md                        ← shared kit vocabulary
-├── docs/adr/                          ← system-wide decisions
-└── cases/
-    ├── <case-1>/
-    │   ├── GLOSSARY.md
-    │   └── docs/adr/                  ← case-specific decisions
-    └── <case-2>/
-        ├── GLOSSARY.md
-        └── docs/adr/
-```
+Skip missing glossaries and ADRs silently. A case exists even if its glossary is missing. When recording a term or decision with `/domain-modeling`, use the repository root for shared kit material and the case directory for case-specific material.
 
 ## Use the glossary's vocabulary
 
-When your output names a domain concept (in an issue title, a refactor proposal, a hypothesis, a test name), use the term as defined in the relevant case's `GLOSSARY.md`. Don't drift to synonyms the glossary explicitly avoids.
+When your output names a domain concept (in an issue title, a refactor proposal, a hypothesis, a test name), use the term as defined in the relevant glossary. Don't drift to synonyms the glossary explicitly avoids.
 
 If the concept you need isn't in the glossary yet, that's a signal: either you're inventing language the project doesn't use (reconsider) or there's a real gap (note it for `/domain-modeling`).
 

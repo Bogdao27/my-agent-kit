@@ -34,4 +34,4 @@ Default five roles: needs-triage, needs-info, ready-for-agent, ready-for-human, 
 
 ### Domain docs
 
-Use [GLOSSARY-MAP.md](GLOSSARY-MAP.md) for kit and case vocabulary. See [domain.md](docs/agents/domain.md) for glossaries and ADRs.
+Before exploring code, follow [domain.md](docs/agents/domain.md) to read the kit glossary, the current case's glossary when applicable, and relevant ADRs.
