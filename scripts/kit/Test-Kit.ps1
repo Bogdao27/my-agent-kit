@@ -18,8 +18,9 @@ $failed = $result.ExitCode
 
 $temp = Join-Path ([IO.Path]::GetTempPath()) "kit-$([guid]::NewGuid())"
 try {
-    foreach ($CurrentCheck in $Checks.Keys) {
-        $result = Invoke-KitGroup "Тесты — $($Checks[$CurrentCheck])" {
+    $tests = $Checks + @{ All = 'Все группы' }
+    foreach ($CurrentCheck in $tests.Keys) {
+        $result = Invoke-KitGroup "Тесты — $($tests[$CurrentCheck])" {
             $root = [IO.Directory]::CreateDirectory((Join-Path $temp $CurrentCheck)).FullName
             & (Resolve-KitPath $SourceRoot "scripts/kit/tests/$CurrentCheck.Tests.ps1") $root $SourceRoot
         }
