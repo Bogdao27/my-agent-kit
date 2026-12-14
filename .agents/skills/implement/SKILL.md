@@ -1,17 +1,15 @@
 ---
 name: implement
-description: "Implement a piece of work based on a spec or set of tickets."
+description: "Implement one ticket from its spec."
 disable-model-invocation: true
 ---
 
-Implement the work described by the user in the spec or tickets.
+Implement one ticket inside the process of [implementation.md](../../../docs/agents/implementation.md). It owns the branch, required checks, commits, review, PR and merge. This skill adds only the ticket's own steps: steps 1–3 below belong to its step 1, and step 4 is the work between its steps 2 and 3.
 
-If the user passes a ticket reference, fetch it (and its spec, if any) from the issue tracker and state its title before starting. If the reference is ambiguous, ask.
+1. **Fetch the ticket and its spec** from the tracker chosen by the [tracker selection rules](../../../docs/agents/machines.md#trackers-and-shared-kit), as the selected tracker guide describes. State the ticket's title. If the reference is ambiguous, ask. Done when you hold the ticket and its parent spec, if it has one.
 
-Call the Skill tool with "tdd" where possible, at pre-agreed seams.
+2. **Check dependencies.** Check the ticket's blockers as the tracker guide describes. If a blocker is still open, report it and stop. Done when every blocker is resolved.
 
-Run typechecking regularly, single test files regularly, and the full test suite once at the end.
+3. **Define done.** Turn the ticket's acceptance criteria and verification section into a checklist of observable conditions. Done when every acceptance criterion maps to a check you can run or read.
 
-Once done, commit your work to the current branch.
-
-Then call the Skill tool with "code-review" to review the work. Commit any fixes on top.
+4. **Build with `tdd`.** Call the Skill tool with `tdd`. Done when every item on the checklist holds and the required checks pass.
