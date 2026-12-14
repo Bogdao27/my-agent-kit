@@ -12,7 +12,7 @@ Apply [machine and case rules](machines.md) first. Read the current profile for 
 
 4. **Fix and re-review.** Check every finding against the code. Fix each one you confirm; for each one you dismiss, note why. Commit the fixes, then review the places the fixes touched. Repeat until a re-review confirms nothing new. Keep a running list of findings and their outcomes: it goes into the pull request.
 
-5. **Prepare one PR into `main`** for the ticket, whole spec or small kit change. Reuse an existing draft. Follow the tracker guide for closure. Use the `pr` skill to fill the [PR template](../../.github/pull_request_template.md) with check statuses and the commit they ran on, review findings, fixes and reasons for any dismissals. A draft may carry failing checks. Mark a PR ready only when every required check passes. After every change to the branch, update the body. Follow the profile to open the PR or hand it to the user.
+5. **Prepare one PR into `main`** for the ticket, whole spec or small kit change. Reuse an existing draft. Follow the tracker guide for closure. Use the `pr` skill to fill the [PR template](../../.github/pull_request_template.md) with check statuses and the commit they ran on, [agent behaviour results](#acceptance) for applicable kit changes, review findings, fixes and reasons for any dismissals. A draft may carry failing checks. Mark a PR ready only when every required check passes. After every change to the branch, update the body. Follow the profile to open the PR or hand it to the user.
 
 6. **Hand over for [acceptance](#acceptance)**, then [merge](#merge) as the profile says.
 
@@ -49,6 +49,8 @@ Report every required check with one status and the commit it ran on. A missing 
 - **Suspected validator bug.** Confirm the bug first. Fix it together with a test that reproduces it. Agree a fix outside the task with the user separately.
 
 ## Acceptance
+
+**Kit changes that affect agent behaviour.** Run each affected scenario in a fresh session of every supported client (currently Claude Code and Codex). File and metadata checks do not count as scenario runs. In the PR's «Проверки» table, report each client's scenarios separately, splitting rows by [check status](#checks) and commit actually tested. For each skipped scenario, give the status and reason and state that no session ran.
 
 Involve the user at key stages, such as judging an interface, and at the end. Before acceptance, show what changed and why, how to verify it yourself, the check and review results, limitations and risks. For an interface change, add screenshots before and after.
 
