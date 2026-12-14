@@ -3,6 +3,7 @@
 . (Resolve-KitPath $SourceRoot 'scripts/kit/Markdown.ps1')
 
 function Get-KitDocument($Root) {
+    '.github/pull_request_template.md'
     $prefixes = @('')
     foreach ($case in Get-KitCases $Root) { $prefixes += "$case/" }
     foreach ($prefix in $prefixes) {

@@ -7,8 +7,17 @@ foreach ($prefix in '', 'cases/one/', 'cases/two/') {
 }
 Write-KitFixture $Root 'docs/agents/guide.md' "[Folder](../adr/)`n[Decision](../adr/one.md#why)"
 Write-KitFixture $Root 'docs/adr/one.md' '# Decision'
+$template = '.github/pull_request_template.md'
+Write-KitFixture $Root $template '## Что изменилось [Guide](../docs/agents/guide.md)'
 $result = Invoke-KitCheck $Root
 if ($result.ExitCode) { throw "Корректные ссылки не прошли проверку. $($result.Report)" }
+
+[IO.File]::Delete((Join-Path $Root $template))
+$result = Invoke-KitCheck $Root
+if (!$result.ExitCode -or !$result.Report.Contains("Ошибка $template ")) {
+    throw "Не замечено отсутствие шаблона PR. $($result.Report)"
+}
+Write-KitFixture $Root $template '# Restored'
 
 [IO.File]::Delete((Join-Path $Root 'docs/adr/one.md'))
 $result = Invoke-KitCheck $Root
@@ -65,7 +74,7 @@ if (!$result.ExitCode -or $result.Report -notmatch 'one.md:4.*missing.md' -or $r
 Write-KitFixture $Root 'docs/adr/one.md' '# Restored'
 
 $documents = @(
-    'AGENTS.md', 'GLOSSARY.md', '.agents/skills/new/notes.md',
+    'AGENTS.md', 'GLOSSARY.md', '.agents/skills/new/notes.md', '.github/pull_request_template.md',
     'cases/one/AGENTS.md', 'cases/one/GLOSSARY.md', 'cases/two/docs/adr/two.md'
 )
 foreach ($document in $documents) {
