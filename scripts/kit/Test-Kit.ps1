@@ -3,6 +3,7 @@ Set-StrictMode -Version 3.0
 $SourceRoot = Split-Path (Split-Path $PSScriptRoot)
 $Checks = [ordered]@{
     Machines = 'Машины'
+    Cases = 'Кейсы'
     Documents = 'Документы'
     Skills = 'Skills'
     Claude = 'Claude'
