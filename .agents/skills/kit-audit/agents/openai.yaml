@@ -1,0 +1,5 @@
+interface:
+  display_name: "Kit Audit"
+  short_description: "Review kit rules and workflows without making changes"
+policy:
+  allow_implicit_invocation: false
