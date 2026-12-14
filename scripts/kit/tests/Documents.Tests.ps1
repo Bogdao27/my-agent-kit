@@ -46,6 +46,24 @@ Write-KitFixture $Root 'docs/adr/one.md' @'
 $result = Invoke-KitCheck $Root
 if ($result.ExitCode) { throw "Нужно пропускать примеры и внешние ссылки. $($result.Report)" }
 
+Write-KitFixture $Root 'docs/adr/one.md' @'
+    - [Code](ignored.md)
+
+1. Parent
+    - [Nested](missing.md)
+
+          [Code](ignored.md)
+
+> 1. Quoted
+
+    - [Code](ignored.md)
+'@
+$result = Invoke-KitCheck $Root
+if (!$result.ExitCode -or $result.Report -notmatch 'one.md:4.*missing.md' -or $result.Report -match 'ignored.md') {
+    throw "Нужно проверить ссылку вложенного списка и пропустить блоки кода. $($result.Report)"
+}
+Write-KitFixture $Root 'docs/adr/one.md' '# Restored'
+
 $documents = @(
     'AGENTS.md', 'GLOSSARY.md', '.agents/skills/new/notes.md',
     'cases/one/AGENTS.md', 'cases/one/GLOSSARY.md', 'cases/two/docs/adr/two.md'

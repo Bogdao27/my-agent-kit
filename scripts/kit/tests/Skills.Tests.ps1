@@ -73,6 +73,12 @@ if (!$result.ExitCode -or $result.Report -notmatch 'new/.*allow_implicit_invocat
     throw "Ограничение только у Codex должно дать ошибку. $($result.Report)"
 }
 
+Write-KitFixture $Root $yaml $policy.Replace('allow_implicit_invocation', '"allow_implicit_invocatio\u006e"')
+$result = Invoke-KitCheck $Root
+if (!$result.ExitCode -or $result.Report -notmatch 'new/.*allow_implicit_invocation') {
+    throw "Экранирование в имени флага скрыло ограничение Codex. $($result.Report)"
+}
+
 Write-KitFixture $Root $md $manual.Replace('true #', 'false #')
 Write-KitFixture $Root $yaml $policy.Replace('false', 'true')
 $result = Invoke-KitCheck $Root
@@ -98,7 +104,7 @@ if (!$result.ExitCode -or $result.Report -notmatch 'other/SKILL.md.*name.*other'
 }
 
 Write-KitFixture $Root "$other/SKILL.md" $front.Replace("'new'", "'other'")
-Write-KitFixture $Root $md $front.Replace('metadata:', "'description': extra`nmetadata:")
+Write-KitFixture $Root $md $front.Replace('metadata:', '"descriptio\u006e": extra' + "`nmetadata:")
 Write-KitFixture $Root $yaml "$interface`n  short_description: repeated`npolicy:`n  foo: 1`npolicy:`n  foo: 2"
 $result = Invoke-KitCheck $Root
 if (!$result.ExitCode -or $result.Report -notmatch 'SKILL.md.*Повтор.*description' -or

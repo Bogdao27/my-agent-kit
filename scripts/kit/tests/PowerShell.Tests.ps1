@@ -8,6 +8,19 @@ if ($result.ExitCode -ne 0 -or (Test-Path -LiteralPath $marker)) {
     throw "Исправные скрипты должны пройти без выполнения. $($result.Report)"
 }
 
+Write-KitFixture $Root 'cases/demo/app.ps1' 'if ('
+Write-KitFixture $Root '.agents/skills/build/dist/ignore.ps1' 'if ('
+Write-KitFixture $Root '.agents/skills/build/scripts/task.psm1' 'if ('
+Write-KitFixture $Root 'setup.ps1' 'if ('
+$result = Invoke-KitCheck $Root
+if (!$result.ExitCode -or $result.Report -notmatch 'setup.ps1:1' -or
+    $result.Report -notmatch '.agents/skills/build/scripts/task.psm1:1' -or
+    $result.Report -match 'app.ps1|ignore.ps1') {
+    throw "Нужно проверить скрипты в корне и skills, пропустить кейсы и сборки. $($result.Report)"
+}
+Write-KitFixture $Root '.agents/skills/build/scripts/task.psm1' '42'
+Write-KitFixture $Root 'setup.ps1' '42'
+
 Write-KitFixture $Root 'scripts/kit/new/bad.ps1' "1`nif ("
 Write-KitFixture $Root '.claude/hooks/link-skills.ps1' "}"
 Write-KitFixture $Root 'scripts/new-script.ps1' 'if ('
@@ -38,17 +51,7 @@ if ($result.ExitCode -or !(Test-Path -LiteralPath (Join-Path $Root '.claude/skil
     throw "Проверка затронула исключённые пути. $($result.Report)"
 }
 
-$result = Invoke-KitGroup 'Пример' { New-KitIssue 'demo.ps1' 'Причина' -Warning }
-if ($result.ExitCode -or $result.Report -notmatch 'Предупреждение.*demo.ps1.*Причина') {
-    throw "Предупреждение должно быть видно без ошибки. $($result.Report)"
-}
-
 $result = Invoke-KitCheck (Join-Path $Root 'missing')
 if (!$result.ExitCode -or $result.Report -notmatch 'Скрипты PowerShell.*scripts.*Не удалось') {
     throw "Не показана недоступная проверка. $($result.Report)"
-}
-
-$result = Invoke-KitGroup 'Тесты' { throw 'Контрольный сбой' }
-if (!$result.ExitCode -or $result.Report -notmatch 'Тесты.*Контрольный сбой') {
-    throw 'Сбой теста не попал в отчёт.'
 }

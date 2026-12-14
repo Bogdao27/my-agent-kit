@@ -1,8 +1,12 @@
 ﻿param($Root)
 
-foreach ($path in @('scripts', '.claude/hooks')) {
+foreach ($path in 'scripts', '.claude/hooks', '.agents/skills', '') {
     try {
-        $scripts = Get-KitChildren $Root $path -File -Recurse
+        if ($path -eq '.agents/skills' -and (
+            (Get-KitChildren $Root '' -Directory) -notcontains '.agents' -or
+            (Get-KitChildren $Root '.agents' -Directory) -notcontains $path
+        )) { continue }
+        $scripts = Get-KitChildren $Root $path -File -Recurse:($path -ne '')
     } catch {
         New-KitIssue $path "Не удалось выполнить проверку. $($_.Exception.Message)"
         continue

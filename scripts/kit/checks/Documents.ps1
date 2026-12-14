@@ -4,9 +4,7 @@
 
 function Get-KitDocument($Root) {
     $prefixes = @('')
-    if ((Get-KitChildren $Root '' -Directory) -contains 'cases') {
-        foreach ($case in Get-KitChildren $Root 'cases' -Directory) { $prefixes += "$case/" }
-    }
+    foreach ($case in Get-KitCases $Root) { $prefixes += "$case/" }
     foreach ($prefix in $prefixes) {
         "${prefix}AGENTS.md"
         "${prefix}CLAUDE.md"

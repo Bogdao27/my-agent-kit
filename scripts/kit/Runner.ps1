@@ -39,3 +39,11 @@ function Write-KitFixture($Root, $Path, $Text, [switch]$Bom) {
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($file))
     [IO.File]::WriteAllText($file, $Text, [Text.UTF8Encoding]::new($Bom))
 }
+
+function Assert-KitFixtureError($Root, $Path, $Text, $Expected) {
+    Write-KitFixture $Root $Path $Text
+    $result = Invoke-KitCheck $Root
+    if (!$result.ExitCode -or $result.Report -notmatch $Expected) {
+        throw "Ожидалась ошибка «$Expected». $($result.Report)"
+    }
+}

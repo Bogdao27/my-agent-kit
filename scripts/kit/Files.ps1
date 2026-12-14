@@ -1,5 +1,8 @@
 ﻿function Test-KitExcluded($Path) {
-    $Path -match '(^|/)(\.git|\.scratch|\.vs|\.idea|node_modules|bin|obj|build|dist|out|artifacts|AppData|UserData|\.claude/skills|settings\.local\.json)(/|$)'
+    if ($Path -match '(^|/)(\.git|\.scratch|\.vs|\.idea|\.claude/skills|settings\.local\.json)(/|$)') { return $true }
+    # Case and skill names are not build or data directories.
+    $relative = $Path -replace '^cases/[^/]+(/|$)', '' -replace '^\.agents/skills/[^/]+(/|$)', ''
+    $relative -match '(^|/)(node_modules|bin|obj|build|dist|out|artifacts|AppData|UserData)(/|$)'
 }
 
 function Resolve-KitPath($Root, [string]$Path, [switch]$Exact) {
@@ -51,6 +54,12 @@ function Get-KitChildren($Root, [string]$Path, [switch]$Recurse, [switch]$Direct
             if (!$File) { $relative }
             if ($Recurse) { Get-KitChildren $Root $relative -Recurse -Directory:$Directory -File:$File }
         } elseif (!$Directory) { $relative }
+    }
+}
+
+function Get-KitCases($Root) {
+    if ((Get-KitChildren $Root '' -Directory) -contains 'cases') {
+        Get-KitChildren $Root 'cases' -Directory
     }
 }
 

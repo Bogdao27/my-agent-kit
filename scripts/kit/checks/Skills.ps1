@@ -14,7 +14,7 @@ function Read-SkillValue([string]$Value) {
     return $plain
 }
 
-function Read-SkillFields($Path, $Fields, $Required, $Flag, $Default) {
+function Read-SkillFields($Path, $Fields, $Required, $Flag, $EffectiveFlag) {
     try {
         $lines = (Read-KitText $Root $Path) -split '\r?\n'
     } catch {
@@ -54,9 +54,21 @@ function Read-SkillFields($Path, $Fields, $Required, $Flag, $Default) {
             if (!$indent) { $indent = $spaces }
             if ($spaces -ne $indent) { continue }
         }
-        if ($entry -notmatch '^(["'']?)([\w-]+)\1 *:(.*)$') { continue }
-        $key = $Matches[2]
-        $raw = $Matches[3]
+        if ($entry -notmatch '^([\w-]+|"(?:[^"\\]|\\.)*"|''(?:[^'']|'''')*'') *:(.*)$') {
+            if ($entry -match '^["'']') { New-KitIssue $Path "Не удалось прочитать ключ в строке $($i + 1)." }
+            continue
+        }
+        $key = $Matches[1]
+        $raw = $Matches[2]
+        if ($key -match '^["'']') {
+            try {
+                $key = Read-SkillValue $key
+            } catch {
+                New-KitIssue $Path "Ключ в строке $($i + 1). $($_.Exception.Message)"
+                continue
+            }
+            if ($key -notmatch '^[\w-]+$') { continue }
+        }
         if ($spaces) { $key = "$section.$key" }
         else { $section = $key }
         if ($key -cnotin ($Required + $sections + $Flag)) { continue }
@@ -78,9 +90,9 @@ function Read-SkillFields($Path, $Fields, $Required, $Flag, $Default) {
             $flagValue = $value -replace '\s+#.*',''
             if ($flagValue -cnotin 'true', 'false') {
                 New-KitIssue $Path "Поле $key должно содержать true или false без кавычек."
-                $Default = $null
+                $EffectiveFlag = $null
             } else {
-                $Default = $flagValue
+                $EffectiveFlag = $flagValue
             }
         } elseif ($key -cin $Required) {
             try {
@@ -97,7 +109,7 @@ function Read-SkillFields($Path, $Fields, $Required, $Flag, $Default) {
         New-KitIssue $Path 'Заверши заголовок отдельной строкой ---.'
         return
     }
-    $Fields[$Flag] = $Default
+    $Fields[$Flag] = $EffectiveFlag
     foreach ($key in $Required) {
         if (!$seen[$key]) { New-KitIssue $Path "Заполни поле $key." }
     }

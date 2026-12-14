@@ -12,7 +12,8 @@ function Test-KitRequiredDocument($Path) {
 }
 
 Test-KitRequiredDocument 'GLOSSARY.md'
-if ((Get-KitChildren $Root '' -Directory) -notcontains 'cases') { return }
+$cases = Get-KitCases $Root
+if (!$cases) { return }
 
 try {
     $machines = Get-KitMachines $Root
@@ -20,7 +21,7 @@ try {
     $machines = $null
     New-KitIssue 'config/machines.json' "Не удалось сверить назначения кейсов с реестром. $($_.Exception.Message)"
 }
-foreach ($case in Get-KitChildren $Root 'cases' -Directory) {
+foreach ($case in $cases) {
     foreach ($document in 'AGENTS.md', 'CLAUDE.md', 'GLOSSARY.md') {
         Test-KitRequiredDocument "$case/$document"
     }

@@ -1,6 +1,7 @@
 ﻿param($Root, $SourceRoot)
 
-foreach ($prefix in '', 'cases/demo/') {
+# A case or skill may have the same name as an output directory.
+foreach ($prefix in '', 'cases/build/') {
     Write-KitFixture $Root "${prefix}AGENTS.md" '[Terms](GLOSSARY.md)'
     Write-KitFixture $Root "${prefix}CLAUDE.md" '@AGENTS.md'
     Write-KitFixture $Root "${prefix}GLOSSARY.md" '# Terms'
@@ -17,10 +18,10 @@ Write-KitFixture $Root 'config/machines.json' @'
 '@
 Write-KitFixture $Root 'docs/lab.md' "# LAB`n[Local](agents/issue-tracker-local.md)"
 Write-KitFixture $Root 'docs/agents/issue-tracker-local.md' '# Local'
-$case = 'cases/demo/case.json'
+$case = 'cases/build/case.json'
 Write-KitFixture $Root $case '{"machine":"LAB"}'
-Write-KitFixture $Root '.agents/skills/demo/SKILL.md' "---`nname: demo`ndescription: Example`n---"
-$yaml = '.agents/skills/demo/agents/openai.yaml'
+Write-KitFixture $Root '.agents/skills/out/SKILL.md' "---`nname: out`ndescription: Example`n---"
+$yaml = '.agents/skills/out/agents/openai.yaml'
 $interface = "interface:`n  display_name: Demo`n  short_description: Example"
 Write-KitFixture $Root $yaml $interface
 

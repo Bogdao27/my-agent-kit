@@ -3,28 +3,20 @@
 $settings = '.claude/settings.json'
 $scriptPath = '.claude/hooks/link-skills.ps1'
 
-function Assert-ClaudeError($Json, $Expected) {
-    Write-KitFixture $Root $settings $Json
-    $result = Invoke-KitCheck $Root
-    if (!$result.ExitCode -or $result.Report -notmatch $Expected) {
-        throw "Ожидалась ошибка «$Expected». $($result.Report)"
-    }
-}
-
-Assert-ClaudeError '{"hooks":' 'settings.json.*JSON'
-Assert-ClaudeError '{"hooks":{"SessionStart":[],"SessionStart":[]}}' 'settings.json.*повтор.*SessionStart'
+Assert-KitFixtureError $Root $settings '{"hooks":' 'settings.json.*JSON'
+Assert-KitFixtureError $Root $settings '{"hooks":{"SessionStart":[],"SessionStart":[]}}' 'settings.json.*повтор.*SessionStart'
 
 $valid = @'
 {"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"powershell.exe -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/link-skills.ps1\""}]}]}}
 '@
-Assert-ClaudeError $valid 'link-skills.ps1.*не найден'
+Assert-KitFixtureError $Root $settings $valid 'link-skills.ps1.*не найден'
 
 $marker = Join-Path $Root 'side-effect'
 Write-KitFixture $Root $scriptPath "Set-Content -LiteralPath '$marker' -Value 1" -Bom
-Assert-ClaudeError $valid 'link-skills.ps1.*SHA-256'
+Assert-KitFixtureError $Root $settings $valid 'link-skills.ps1.*SHA-256'
 if ([IO.File]::Exists($marker)) { throw 'Запущен подменённый скрипт.' }
 Write-KitFixture $Root $scriptPath 'if ('
-Assert-ClaudeError $valid 'link-skills.ps1.*синтаксис'
+Assert-KitFixtureError $Root $settings $valid 'link-skills.ps1.*синтаксис'
 
 . (Resolve-KitPath $SourceRoot 'scripts/kit/Claude.ps1')
 try {
@@ -38,14 +30,14 @@ $result = Invoke-KitCheck $Root
 if ($result.ExitCode) { throw "Исправный SessionStart должен пройти. $($result.Report)" }
 
 $expected = 'settings.json.*SessionStart.*link-skills.ps1'
-Assert-ClaudeError '{}' $expected
-Assert-ClaudeError $valid.Replace('SessionStart', 'SessionEnd') $expected
-Assert-ClaudeError $valid.Replace('link-skills.ps1', 'other.ps1') $expected
-Assert-ClaudeError $valid.Replace('"type":"command"', '"type":"prompt"') $expected
+Assert-KitFixtureError $Root $settings '{}' $expected
+Assert-KitFixtureError $Root $settings $valid.Replace('SessionStart', 'SessionEnd') $expected
+Assert-KitFixtureError $Root $settings $valid.Replace('link-skills.ps1', 'other.ps1') $expected
+Assert-KitFixtureError $Root $settings $valid.Replace('"type":"command"', '"type":"prompt"') $expected
 
 $injected = "Set-Content -LiteralPath '$marker' -Value 1" | ConvertTo-Json -Compress
 $bad = $valid.Replace('powershell.exe', $injected.Trim('"') + '; powershell.exe')
-Assert-ClaudeError $bad $expected
+Assert-KitFixtureError $Root $settings $bad $expected
 if ([IO.File]::Exists($marker)) { throw 'Запущена команда из настроек Claude.' }
 
 $project = Join-Path $Root 'Временный проект'
