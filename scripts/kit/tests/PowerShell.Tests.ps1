@@ -10,12 +10,15 @@ if ($result.ExitCode -ne 0 -or (Test-Path -LiteralPath $marker)) {
 
 Write-KitFixture $Root 'scripts/kit/new/bad.ps1' "1`nif ("
 Write-KitFixture $Root '.claude/hooks/link-skills.ps1' "}"
+Write-KitFixture $Root 'scripts/new-script.ps1' 'if ('
 $result = Invoke-KitCheck $Root
-if (!$result.ExitCode -or $result.Report -notmatch 'scripts/kit/new/bad.ps1:2' -or
+if (!$result.ExitCode -or $result.Report -notmatch 'scripts/new-script.ps1:1' -or
+    $result.Report -notmatch 'scripts/kit/new/bad.ps1:2' -or
     $result.Report -notmatch '.claude/hooks/link-skills.ps1:1') {
-    throw "Не найдены обе ошибки синтаксиса. $($result.Report)"
+    throw "Не все ошибки синтаксиса попали в отчёт. $($result.Report)"
 }
 
+Write-KitFixture $Root 'scripts/new-script.ps1' '42'
 Write-KitFixture $Root 'scripts/kit/new/bad.ps1' "'Привет'"
 Write-KitFixture $Root '.claude/hooks/link-skills.ps1' "'Привет'" -Bom
 $result = Invoke-KitCheck $Root

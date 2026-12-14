@@ -1,6 +1,6 @@
 ﻿param($Root)
 
-foreach ($path in @('scripts/kit', '.claude/hooks')) {
+foreach ($path in @('scripts', '.claude/hooks')) {
     try {
         $scripts = Get-KitChildren $Root $path -File -Recurse
     } catch {

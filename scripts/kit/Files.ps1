@@ -43,8 +43,9 @@ function Read-KitText($Root, $Path) {
 
 function Get-KitChildren($Root, [string]$Path, [switch]$Recurse, [switch]$Directory, [switch]$File) {
     $folder = [IO.DirectoryInfo]::new((Resolve-KitPath $Root $Path))
+    $offset = [IO.DirectoryInfo]::new($Root).FullName.TrimEnd('\').Length + 1
     foreach ($item in $folder.GetFileSystemInfos()) {
-        $relative = $item.FullName.Substring([IO.DirectoryInfo]::new($Root).FullName.TrimEnd('\').Length + 1).Replace('\', '/')
+        $relative = $item.FullName.Substring($offset).Replace('\', '/')
         if ((Test-KitExcluded $relative) -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
         if ($item -is [IO.DirectoryInfo]) {
             if (!$File) { $relative }
