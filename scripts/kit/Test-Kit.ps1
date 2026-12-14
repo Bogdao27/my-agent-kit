@@ -2,6 +2,7 @@
 Set-StrictMode -Version 3.0
 $SourceRoot = Split-Path (Split-Path $PSScriptRoot)
 $Checks = [ordered]@{
+    Skills = 'Skills'
     PowerShell = 'Скрипты PowerShell'
 }
 . "$PSScriptRoot/Files.ps1"
