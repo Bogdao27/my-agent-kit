@@ -17,7 +17,7 @@ The ruleset targets only `refs/heads/main` with enforcement `active` and an empt
 
 `15368` is the GitHub Actions app, so only a `Test-Kit` result reported by Actions satisfies the check. The check comes from the [Kit workflow](../../.github/workflows/kit.yml), described in the [CI section of kit validation](validation.md#ci). Repository settings also disable Squash and Rebase, so the browser offers only Merge commit.
 
-Consent to merge comes from the machine profile, which says who merges and when. The zero-approval rule only lets a PR pass without a GitHub review.
+Merging needs the user's [consent](implementation.md#merge). The zero-approval rule only lets a PR pass without a GitHub review.
 
 ## Reading the live rules
 
