@@ -25,7 +25,7 @@ The [Kit workflow](../../.github/workflows/kit.yml) runs the separate-process co
 
 See the result in the PR checks, with `gh pr checks <pr>`, or with `gh run list --workflow kit.yml` and `gh run view <run> --log`. [Main protection](main-protection.md) requires this check by name. Renaming the job renames the check, so follow that document first.
 
-CI checks the commit GitHub built, not local untracked edits, so run the command locally first. It does not lint the workflow itself, build cases or run online checks.
+CI checks the commit GitHub built, not local untracked edits, so run the command locally first. It does not lint the workflow itself.
 
 ## Coverage
 
