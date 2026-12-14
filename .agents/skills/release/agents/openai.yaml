@@ -1,0 +1,5 @@
+interface:
+  display_name: "Release"
+  short_description: "Release a case version and verify an approved installation"
+policy:
+  allow_implicit_invocation: false
