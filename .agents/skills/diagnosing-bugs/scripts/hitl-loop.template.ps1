@@ -7,7 +7,9 @@
 # 3. Start the copy in a new window, where the user answers the prompts:
 #      Start-Process powershell.exe -Wait -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', '"<copy>"'
 # 4. Read the NAME=VALUE lines from the result file, hitl-loop-result.txt
-#    next to the copy unless -ResultPath names another file.
+#    next to the copy unless -ResultPath names another file. Each run deletes
+#    the old result first and writes the new one as UTF-8 with BOM, so
+#    Get-Content reads it as is. No file means the run did not finish.
 #
 # Helpers:
 #   Invoke-Step '<instruction>'             show the instruction, wait for Enter
@@ -21,6 +23,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if (Test-Path -LiteralPath $ResultPath) { Remove-Item -LiteralPath $ResultPath -Force }
 $observations = [ordered]@{}
 
 function Invoke-Step([string]$Instruction) {
@@ -46,5 +49,5 @@ Read-Observation 'ERROR_MSG' 'Вставь текст ошибки или нап
 $lines = @(foreach ($name in $observations.Keys) { "$name=$($observations[$name])" })
 Write-Host "`n--- Captured ---"
 $lines | ForEach-Object { Write-Host $_ }
-[IO.File]::WriteAllLines($ResultPath, [string[]]$lines, [Text.UTF8Encoding]::new($false))
+[IO.File]::WriteAllLines($ResultPath, [string[]]$lines, [Text.UTF8Encoding]::new($true))
 Write-Host "`nОтветы сохранены: $ResultPath"

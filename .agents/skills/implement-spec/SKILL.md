@@ -39,7 +39,7 @@ Continue from the last completed step. Merged tickets are done. Inspect each pie
 4. Use a fresh **implementer subagent** for each frontier ticket, each in its own worktree on its own branch. Each implementer subagent:
    - resets its worktree onto the integration branch tip before starting, and confirms HEAD matches it;
    - calls the Skill tool with `tdd` to build the ticket;
-   - runs the required checks before each commit;
+   - runs the [required checks](../../../docs/agents/implementation.md#checks) at each point listed there;
    - merges the integration branch tip into its own branch before reporting done.
 
 5. Once an **implementer subagent** completes, run a **short review** of its ticket in a fresh subagent: the ticket branch's changes against the integration branch, checked against the ticket's requirements, reporting only Critical and Significant findings as [`code-review`](../code-review/SKILL.md#priorities) defines them. Fix confirmed findings on the ticket branch through an implementer subagent and record each dismissal with its reason. Then merge the ticket into the integration branch: do a fast-forward merge yourself, and give any other merge to a **merger subagent**. Run the required checks after each merge.

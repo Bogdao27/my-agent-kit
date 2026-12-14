@@ -20,7 +20,7 @@ The two branches produce very different artifacts, so getting this wrong wastes 
 
 A prototype runs in one of three modes. It starts temporary.
 
-- **Temporary** (default): the prototype lives in a new folder under the system temp directory (`$env:TEMP`), outside the repository. A prototype that needs the surrounding app (a UI variant on an existing page) works in a disposable copy there: a detached worktree of the repository. Give the user the folder path; nothing is committed.
+- **Temporary** (default): the prototype lives in a new folder under the system temp directory (`$env:TEMP`), outside the repository. A prototype that needs the surrounding app (a UI variant on an existing page) works in a disposable copy there: a detached worktree of the repository. Give the user the folder path; nothing is committed. Once the answer is captured, remove a detached worktree with `git worktree remove <path>` unless the user keeps it.
 - **Kept**: when the user agrees to keep the prototype as a primary source, commit it to a separate branch that is never merged, and leave a context pointer to that branch on the related ticket or spec.
 - **Accepted**: once the prototype has answered its question, carry the verdict and the question it settled into the spec, with a decision-rich snippet where prose falls short. The real code changes later, through the spec and its tickets.
 
