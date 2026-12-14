@@ -10,10 +10,7 @@ Resume:  run the same command again; stages that passed their check are skipped.
 Restart: add -Restart to forget the progress.
 #>
 [CmdletBinding()]
-param(
-    [string]$EnvFile = '.env',
-    [switch]$Restart
-)
+param([switch]$Restart)
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -23,23 +20,13 @@ $ErrorActionPreference = 'Stop'
 # -----------------------------------------------------------------------------
 
 $script:Interactive = -not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected
-$script:EnvPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($EnvFile)
-$script:StageIndex = 0
-$script:StageTotal = 0
-$script:WrittenEnv = New-Object System.Collections.Generic.List[string]
-$script:WrittenSecrets = New-Object System.Collections.Generic.List[string]
-$script:Manual = New-Object System.Collections.Generic.List[string]
-$script:Utf8 = New-Object System.Text.UTF8Encoding $false
-
-# Progress lives outside the repository and holds stage names only, never values.
-function Get-ShortHash([string]$Text) {
-    $sha = [System.Security.Cryptography.SHA256]::Create()
-    try { $bytes = $sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($Text.ToLowerInvariant())) }
-    finally { $sha.Dispose() }
-    -join ($bytes[0..5] | ForEach-Object { $_.ToString('x2') })
-}
-$script:StatePath = Join-Path $env:TEMP ('wizard-{0}.state' -f (Get-ShortHash $PSCommandPath))
-
+# A change of procedure or location starts a fresh run. The verified target
+# is a literal in the stages, so a change of target changes the file hash.
+$identity = $PSCommandPath + '|' + (Get-FileHash -LiteralPath $PSCommandPath -Algorithm SHA256).Hash
+$sha = [System.Security.Cryptography.SHA256]::Create()
+try { $digest = $sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($identity)) }
+finally { $sha.Dispose() }
+$statePath = Join-Path $env:TEMP ('wizard-' + [BitConverter]::ToString($digest) + '.state')
 function Clear-Screen {
     if ($script:Interactive) { Clear-Host }
 }
@@ -80,201 +67,64 @@ function Open-Url([string]$Url) {
     try { Start-Process $Url } catch { Write-Caution "Браузер не открылся, открой адрес вручную: $Url" }
 }
 
-# Get-EnvValue returns the current value of Key in the env file, or $null.
-function Get-EnvValue([string]$Key) {
-    if (-not (Test-Path -LiteralPath $script:EnvPath)) { return $null }
-    $line = Get-Content -LiteralPath $script:EnvPath -Encoding UTF8 |
-        Where-Object { $_ -like "$Key=*" } | Select-Object -Last 1
-    if ($null -eq $line) { return $null }
-    $value = $line.Substring($Key.Length + 1)
-    if ($value -match "^'(.*)'$" -or $value -match '^"(.*)"$') { $value = $Matches[1] }
-    $value
-}
-
-function Read-Answer([string]$Key, [string]$Prompt, [scriptblock]$Reader) {
-    $current = Get-EnvValue $Key
-    if ($current) { $Prompt = "$Prompt [Enter оставит текущее]" }
-    while ($true) {
-        $answer = & $Reader $Prompt
-        if ($answer) { return $answer }
-        if ($current) { return $current }
-        Write-Caution 'Нужно значение.'
-    }
-}
-
-# Read-Value asks for a visible, non-secret value. On a rerun, Enter keeps the
-# value already in the env file.
-function Read-Value([string]$Key, [string]$Prompt) {
-    Read-Answer $Key $Prompt { param($p) Read-Line $p }
-}
-
-# Read-Secret is like Read-Value, but the input stays hidden.
-function Read-Secret([string]$Key, [string]$Prompt) {
-    Read-Answer $Key $Prompt {
-        param($p)
-        if ([Console]::IsInputRedirected) { return Read-Line $p }
-        $secure = Read-Host "  $p" -AsSecureString
-        $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-        try { [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) }
-        finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
-    }
-}
-
-# Set-EnvValue upserts Key=Value into the env file. The file is replaced in one
-# move, so an interruption leaves either the old or the new file.
-function Set-EnvValue([string]$Key, [string]$Value) {
-    if ($Key -notmatch '^[A-Za-z_][A-Za-z0-9_]*$') { throw "Недопустимое имя переменной: $Key" }
-    if ($Value -match "[`r`n]") { throw "Значение $Key содержит перенос строки: запиши его вручную." }
-    if ($Value -match '^[A-Za-z0-9_.,:/+=@~-]*$') { $line = "$Key=$Value" }
-    elseif ($Value -notmatch "'") { $line = "$Key='$Value'" }
-    elseif ($Value -notmatch '[\\"$]') { $line = "$Key=`"$Value`"" }
-    else { throw "Значение $Key содержит кавычки и спецсимволы: запиши его вручную." }
-
-    $lines = @()
-    if (Test-Path -LiteralPath $script:EnvPath) {
-        $lines = @(Get-Content -LiteralPath $script:EnvPath -Encoding UTF8 | Where-Object { $_ -notlike "$Key=*" })
-    }
-    $lines += $line
-    $temp = "$($script:EnvPath).wizard-tmp"
-    [System.IO.File]::WriteAllLines($temp, [string[]]$lines, $script:Utf8)
-    Move-Item -LiteralPath $temp -Destination $script:EnvPath -Force
-    if (-not $script:WrittenEnv.Contains($Key)) { $script:WrittenEnv.Add($Key) }
-    Write-Done "$Key → $EnvFile"
-}
-
-function Add-ManualStep([string]$Text) {
-    if (-not $script:Manual.Contains($Text)) { $script:Manual.Add($Text) }
-}
-
-function Test-GitHubCli {
-    if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { return $false }
-    $ErrorActionPreference = 'Continue'
-    & gh auth status *> $null
-    $LASTEXITCODE -eq 0
-}
-
-# Set-RepoSecret sets a GitHub Actions secret through gh, passing the value on
-# standard input. Without a ready gh it records a manual step instead.
-function Set-RepoSecret([string]$Name, [string]$Value) {
-    if (Test-GitHubCli) {
-        $ErrorActionPreference = 'Continue'
-        $OutputEncoding = $script:Utf8
-        $Value | & gh secret set $Name *> $null
-        if ($LASTEXITCODE -eq 0) {
-            if (-not $script:WrittenSecrets.Contains($Name)) { $script:WrittenSecrets.Add($Name) }
-            Write-Done "секрет GitHub $Name"
-            return
-        }
-    }
-    Add-ManualStep "секрет GitHub ${Name}: gh secret set $Name"
-    Write-Caution "Секрет GitHub $Name не задан: gh не готов. Задай его позже."
-}
-
-# Set-RepoVariable sets a non-secret GitHub Actions variable through gh.
-function Set-RepoVariable([string]$Name, [string]$Value) {
-    if (Test-GitHubCli) {
-        $ErrorActionPreference = 'Continue'
-        & gh variable set $Name --body $Value *> $null
-        if ($LASTEXITCODE -eq 0) { Write-Done "переменная GitHub $Name"; return }
-    }
-    Add-ManualStep "переменная GitHub $Name"
-    Write-Caution "Переменная GitHub $Name не задана: gh не готов. Задай её позже."
-}
-
-function Complete-Wizard {
-    Clear-Screen
-    Write-Host ''
-    Write-Host '  ✓ Готово' -ForegroundColor Green
-    if ($script:WrittenEnv.Count) { Write-Note ("Записано в {0}: {1}" -f $EnvFile, ($script:WrittenEnv -join ', ')) }
-    if ($script:WrittenSecrets.Count) { Write-Note ('Секреты GitHub: ' + ($script:WrittenSecrets -join ', ')) }
-    if ($script:Manual.Count) {
-        Write-Host ''
-        Write-Caution 'Осталось сделать вручную:'
-        foreach ($item in $script:Manual) { Write-Note "  - $item" }
-    }
-    Write-Host ''
-}
-
-# Invoke-Wizard runs the stages in order. Each stage runs its Body, then its
-# Check; a stage counts as done only when the Check returns $true. Done stages
-# are remembered, so a rerun after an interruption continues where it stopped.
 function Invoke-Wizard([string]$Title, [object[]]$Stages) {
-    if ($Restart -and (Test-Path -LiteralPath $script:StatePath)) { Remove-Item -LiteralPath $script:StatePath }
-    # State lines: "stage:<name>" for a passed stage, "todo:<text>" for a manual leftover.
-    $done = New-Object System.Collections.Generic.List[string]
-    if (Test-Path -LiteralPath $script:StatePath) {
-        foreach ($line in Get-Content -LiteralPath $script:StatePath -Encoding UTF8) {
-            if ($line -like 'stage:*') { $done.Add($line.Substring(6)) }
-            elseif ($line -like 'todo:*') { $script:Manual.Add($line.Substring(5)) }
+    if ($Restart -and (Test-Path -LiteralPath $statePath)) {
+        Remove-Item -LiteralPath $statePath
+    }
+
+    # Append one byte per successful check. An interruption during a write
+    # cannot truncate the record of earlier stages.
+    $done = 0
+    if (Test-Path -LiteralPath $statePath) {
+        $done = (Get-Item -LiteralPath $statePath).Length
+        if ($done -gt $Stages.Count -or [IO.File]::ReadAllText($statePath) -match '[^+]') {
+            throw 'Файл прогресса повреждён. Запусти мастер с -Restart.'
         }
     }
-    $script:StageTotal = $Stages.Count
 
     Clear-Screen
-    Write-Host ''
     Write-Host "  $Title" -ForegroundColor Cyan
-    Write-Note "Этапов: $($script:StageTotal)"
-    Write-Note 'Ты действуешь в браузере, мастер говорит, что сделать, и сохраняет значения.'
-    Write-Note 'Прервать можно в любой момент клавишами Ctrl+C и запустить мастер снова.'
-    $skipped = @($Stages | Where-Object { $done -contains $_.Name }).Count
-    if ($skipped) { Write-Note "Уже выполнено этапов: $skipped. Они будут пропущены; -Restart начнёт заново." }
+    Write-Note "Выполнено этапов: $done из $($Stages.Count)."
+    Write-Note 'Ctrl+C прерывает работу. Повторный запуск продолжит её, а -Restart начнёт заново.'
     Wait-Human 'Нажми Enter, чтобы начать'
 
-    foreach ($stage in $Stages) {
-        $script:StageIndex++
-        if ($done -contains $stage.Name) { continue }
+    for ($i = $done; $i -lt $Stages.Count; $i++) {
+        $stage = $Stages[$i]
         while ($true) {
             Clear-Screen
-            Write-Host ''
-            Write-Host ("  ▸ Этап {0}/{1} · {2}" -f $script:StageIndex, $script:StageTotal, $stage.Name) -ForegroundColor Cyan
+            Write-Host ("  ▸ Этап {0}/{1} · {2}" -f ($i + 1), $Stages.Count, $stage.Name) -ForegroundColor Cyan
             & $stage.Body
-            if ([bool](& $stage.Check | Select-Object -Last 1)) { Write-Done 'Проверено'; break }
+            $result = & $stage.Check
+            if ($result -is [bool] -and $result) {
+                [IO.File]::AppendAllText($statePath, '+', [Text.Encoding]::ASCII)
+                Write-Done 'Проверено'
+                break
+            }
             Write-Caution 'Проверка этапа не прошла.'
             if (-not (Confirm-Action 'Повторить этап?')) {
                 Write-Note 'Мастер остановлен. Запусти его снова, чтобы продолжить с этого этапа.'
                 exit 1
             }
         }
-        $done.Add($stage.Name)
-        $state = @($done | ForEach-Object { "stage:$_" }) + @($script:Manual | ForEach-Object { "todo:$_" })
-        [System.IO.File]::WriteAllLines($script:StatePath, [string[]]$state, $script:Utf8)
     }
 
-    Complete-Wizard
-    Remove-Item -LiteralPath $script:StatePath -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $statePath
+    Write-Done 'Готово'
 }
 
-# -----------------------------------------------------------------------------
-# STAGES: author this section. One entry per stage the human performs.
-# Replace the example stages below. Give every stage a unique Name, a Body that
-# is safe to repeat and a Check that returns $true once the result is in place.
-# Body and Check run in their own scopes: pass values between them through the
-# env file (Get-EnvValue) or $script: variables. Never put a secret value here.
-# -----------------------------------------------------------------------------
-
-$WizardTitle = 'Пример: ключ API сервиса'
+# STAGES: replace the example with repeatable steps for one fixed target.
+$WizardTitle = 'Пример: проверка отображения текста в этом окне'
 
 $Stages = @(
     @{
-        Name  = 'Сервис: ключ API'
-        Body  = {
-            Write-Instruction 'Получим тестовый ключ API и сохраним его для локальной разработки и CI.'
-            Open-Url 'https://example.com/dashboard/api-keys'
-            Write-Action 'На странице ключей нажми «Показать ключ» и скопируй его (начинается с ex_test_).'
-            $key = Read-Secret 'EXAMPLE_API_KEY' 'Вставь ключ:'
-            Set-EnvValue 'EXAMPLE_API_KEY' $key
-            Set-RepoSecret 'EXAMPLE_API_KEY' $key   # CI needs this one
-        }
-        Check = { (Get-EnvValue 'EXAMPLE_API_KEY') -like 'ex_test_*' }
+        Name  = 'Кириллица'
+        Body  = { Write-Instruction 'Прочитай слово «ёлка».' }
+        Check = { Confirm-Action 'Все буквы видны правильно?' }
     }
     @{
-        Name  = 'Сервис: вебхук'
-        Body  = {
-            Open-Url 'https://example.com/dashboard/webhooks'
-            Write-Action 'Нажми «Добавить вебхук» и укажи адрес https://example.org/hooks/service.'
-            Wait-Human 'Нажми Enter, когда сохранишь вебхук'
-        }
-        Check = { Confirm-Action 'Вебхук есть в списке со статусом «Активен»?' }
+        Name  = 'Символы'
+        Body  = { Write-Action 'Проверь символы в конце строки → ✓' }
+        Check = { Confirm-Action 'Видны стрелка и галочка?' }
     }
 )
 
