@@ -26,6 +26,12 @@ Version each case independently. The kit has no version. For a rehearsal use onl
 
 2. **Protect the existing installation.** Before replacement verify current, recoverable backups of both the program and user data under the case rules. Record the locations. Confirm any absent source, such as a first install with no prior program. Stop if a required backup is missing or unverified.
 
-3. **Verify the installation source.** Confirm that the selected package was built from the approved release SHA or, if the installer builds from source, that its checkout is clean at that exact SHA. Stop on any discrepancy. If evidence is missing, ask only for the missing package provenance or checkout status and full SHA. End the reply there and wait. Until verified, neither perform replacement nor give replacement steps, even conditionally.
+3. **Verify the installation source.** Confirm that the selected package was built from the approved release SHA or, if the installer builds from source, that its checkout is clean at that exact SHA. Stop on any discrepancy.
+
+   **Missing evidence.** Use this as your entire final reply in the user's language, requesting only what is missing.
+
+   > Installation paused. Please send <package provenance or checkout status and full SHA>.
+
+   Wait for verification before performing or describing any replacement steps, even conditionally.
 
 4. **Install and verify.** Follow the case procedure for the approved release. Recheck the source immediately before replacement and stop if verification fails. For user-only deployment, include this recheck and stop condition in the user's steps and wait for the outcome. Verify the installed version, operation and data preservation as the case requires. Report the target, backups, previous, approved and actually installed versions, checks and any unresolved failure. Leave automatic recovery to the installer. Restoring user data requires separate permission.
