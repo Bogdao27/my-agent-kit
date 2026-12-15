@@ -1,0 +1,5 @@
+interface:
+  display_name: "Resume"
+  short_description: "Recover work context and continue as requested"
+policy:
+  allow_implicit_invocation: false
