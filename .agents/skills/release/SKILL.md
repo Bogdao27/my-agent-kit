@@ -26,7 +26,10 @@ Version each case independently. The kit has no version. For a rehearsal use onl
 
 2. **Protect the existing installation.** Before replacement verify current, recoverable backups of both the program and user data under the case rules. Record the locations. Confirm any absent source, such as a first install with no prior program. Stop if a required backup is missing or unverified.
 
-3. **Verify the installation source.** Confirm that the selected package was built from the approved release SHA or, if the installer builds from source, that its checkout is clean at that exact SHA. Stop on any discrepancy.
+3. **First source check.** Run the applicable check now. Stop on any discrepancy.
+
+   - **Package.** Verify that the selected package was built from the approved release SHA.
+   - **Source build.** In the installer's checkout, run both commands. `git rev-parse HEAD` must return the full approved SHA and `git status --short --untracked-files=all` must succeed with no output. `git diff` alone is insufficient.
 
    **Missing evidence.** Use this as your entire final reply in the user's language, requesting only what is missing.
 
@@ -34,10 +37,7 @@ Version each case independently. The kit has no version. For a rehearsal use onl
 
    Wait for verification before performing or describing any replacement steps, even conditionally.
 
-4. **Install and verify.** Follow the case procedure for the approved release. Immediately before replacement, repeat the full source check. Stop if evidence is missing or the applicable check fails.
-
-   - **Package.** Verify again that the selected package was built from the approved release SHA.
-   - **Source build.** In the installer's checkout, rerun both commands. `git rev-parse HEAD` must return the full approved SHA and `git status --short --untracked-files=all` must succeed with no output. `git diff` alone is insufficient.
+4. **Second source check and installation.** Follow the case procedure for the approved release. As the last operation before replacement, repeat step 3 independently, rerunning both commands for a source build. Never reuse the first result, even if it is seconds old. Stop if evidence is missing or the check fails.
 
    For user-only deployment, include the same checks and stop condition immediately before replacement in the user's steps and wait for the outcome.
 
