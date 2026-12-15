@@ -34,4 +34,11 @@ Version each case independently. The kit has no version. For a rehearsal use onl
 
    Wait for verification before performing or describing any replacement steps, even conditionally.
 
-4. **Install and verify.** Follow the case procedure for the approved release. Recheck the source immediately before replacement and stop if verification fails. For user-only deployment, include this recheck and stop condition in the user's steps and wait for the outcome. Verify the installed version, operation and data preservation as the case requires. Report the target, backups, previous, approved and actually installed versions, checks and any unresolved failure. Leave automatic recovery to the installer. Restoring user data requires separate permission.
+4. **Install and verify.** Follow the case procedure for the approved release. Immediately before replacement, repeat the full source check. Stop if evidence is missing or the applicable check fails.
+
+   - **Package.** Verify again that the selected package was built from the approved release SHA.
+   - **Source build.** In the installer's checkout, rerun both commands. `git rev-parse HEAD` must return the full approved SHA and `git status --short --untracked-files=all` must succeed with no output. `git diff` alone is insufficient.
+
+   For user-only deployment, include the same checks and stop condition immediately before replacement in the user's steps and wait for the outcome.
+
+   Verify the installed version, operation and data preservation as the case requires. Report the target, backups, previous, approved and actually installed versions, checks and any unresolved failure. Leave automatic recovery to the installer. Restoring user data requires separate permission.
