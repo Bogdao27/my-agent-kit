@@ -15,7 +15,7 @@ PRs as a request surface: no. Issues and PRs share numbers. For an ambiguous ref
 
 ## Implementation
 
-Branch as `issue-<N>-<slug>`. Start each commit subject with the relevant GitHub references, e.g. `#42 Печать листа навесок` or `#42 #43 ...`. Use `git commit -m` so the leading `#` survives.
+Branch as `issue-<N>-<slug>`. Start each commit subject with the relevant GitHub references, e.g. `#42 Проверить ссылки в документации` or `#42 #43 ...`. Use `git commit -m` so the leading `#` survives.
 
 Include a separate `Closes #<N>` line in the PR body for each completed ticket. For a full spec PR include the parent as well. Keep issues open until merge into `main`. GitHub closes them on merge without a status commit.
 
